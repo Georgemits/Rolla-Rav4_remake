@@ -53,8 +53,8 @@ tailscale ssh mtf@mikethefreak-pi mtf-node status
 
 ### H0. Το image
 
-1. Στο GitHub: *Actions → image → Run workflow* (ή ανέβασε ένα tag `v0.1.0`).
-2. Μετά από ~30–60′, κατέβασε το `mikethefreak-pi-v0.1.0.img.xz` (+ `.sha256`) από τα artifacts ή το release.
+1. Στο GitHub: *Actions → image → Run workflow* (ή ανέβασε ένα tag έκδοσης, π.χ. `v0.3.0`).
+2. Μετά από ~30–60′, κατέβασε το `mikethefreak-pi-v<έκδοση>.img.xz` (+ `.sha256`) από τα artifacts ή το release.
 
 ### H1. Το Pi στο γραφείο (χωρίς αυτοκίνητο)
 

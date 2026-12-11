@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 360" width="1280" height="360" role="img" aria-label="mikethefreak telemetry: Τηλεμετρία OBD-II για το Toyota Corolla 1.4 VVT-i (2000)">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#16111f"/>
+      <stop offset="1" stop-color="#0e0b14"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.82" cy="0.55" r="0.45">
+      <stop offset="0" stop-color="#b07cff" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#b07cff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <style>
+    .t{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans",Helvetica,Arial,sans-serif}
+    .m{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace}
+  </style>
+  <rect width="1280" height="360" rx="24" fill="url(#bg)"/>
+  <rect width="1280" height="360" rx="24" fill="url(#glow)"/>
+  <rect x="0.5" y="0.5" width="1279" height="359" rx="24" fill="none" stroke="#2e2640"/>
+
+  <!-- text -->
+  <text x="72" y="128" class="t" font-size="58" font-weight="700" fill="#e6edf3">mikethefreak<tspan fill="#b07cff">'s</tspan> Corolla</text>
+  <text x="74" y="176" class="t" font-size="25" fill="#8b98a7">Τηλεμετρία OBD-II · Toyota Corolla 1.4 VVT-i (2000)</text>
+
+  <!-- flow chips -->
+  <g class="t" font-size="19" fill="#e6edf3">
+    <rect x="72" y="226" width="164" height="48" rx="24" fill="#17131f" stroke="#2e2640"/>
+    <text x="154" y="257" text-anchor="middle">ELM327 · BT</text>
+    <text x="252" y="257" fill="#b07cff" font-size="22">→</text>
+    <rect x="282" y="226" width="164" height="48" rx="24" fill="#17131f" stroke="#2e2640"/>
+    <text x="364" y="257" text-anchor="middle">Raspberry Pi</text>
+    <text x="462" y="257" fill="#b07cff" font-size="22">→</text>
+    <rect x="492" y="226" width="124" height="48" rx="24" fill="#17131f" stroke="#2e2640"/>
+    <text x="554" y="257" text-anchor="middle">Server</text>
+    <text x="632" y="257" fill="#b07cff" font-size="22">→</text>
+    <rect x="662" y="226" width="124" height="48" rx="24" fill="#17131f" stroke="#2e2640"/>
+    <text x="724" y="257" text-anchor="middle">Κινητό</text>
+  </g>
+  <text x="74" y="318" class="t" font-size="17" fill="#8b98a7">μόνο μέσα από Tailscale · τίποτα εκτεθειμένο στο internet</text>
+
+  <!-- gauge: 0–7 ×1000 rpm, red from 6.2, needle at 2450 -->
+  <g transform="translate(1060 214)">
+    <path d="M -118.0 82.6 A 144 144 0 1 1 118.0 82.6" fill="none" stroke="#2e2640" stroke-width="16" stroke-linecap="round"/>
+    <path d="M -118.0 82.6 A 144 144 0 0 1 -87.7 -114.2" fill="none" stroke="#b07cff" stroke-width="16" stroke-linecap="round"/>
+    <path d="M 143.1 16.1 A 144 144 0 0 1 118.0 82.6" fill="none" stroke="#f85149" stroke-width="16" stroke-linecap="butt"/>
+    <g stroke="#8b98a7" stroke-width="3" stroke-linecap="round">
+      <line x1="-98.3" y1="68.8" x2="-88.5" y2="61.9"/>
+      <line x1="-120.0" y1="-1.5" x2="-108.0" y2="-1.3"/>
+      <line x1="-96.6" y1="-71.3" x2="-86.9" y2="-64.1"/>
+      <line x1="-36.8" y1="-114.2" x2="-33.1" y2="-102.8"/>
+      <line x1="36.8" y1="-114.2" x2="33.1" y2="-102.8"/>
+      <line x1="96.6" y1="-71.3" x2="86.9" y2="-64.1"/>
+      <line x1="120.0" y1="-1.5" x2="108.0" y2="-1.3"/>
+      <line x1="98.3" y1="68.8" x2="88.5" y2="61.9"/>
+    </g>
+    <g class="t" font-size="16" fill="#8b98a7" text-anchor="middle">
+      <text x="-73.7" y="57.6">0</text>
+      <text x="-90.0" y="4.9">1</text>
+      <text x="-72.4" y="-47.4">2</text>
+      <text x="-27.6" y="-79.7">3</text>
+      <text x="27.6" y="-79.7">4</text>
+      <text x="72.4" y="-47.4">5</text>
+      <text x="90.0" y="4.9">6</text>
+      <text x="73.7" y="57.6">7</text>
+    </g>
+    <line x1="0" y1="0" x2="-60.9" y2="-79.3" stroke="#e6edf3" stroke-width="7" stroke-linecap="round"/>
+    <circle r="13" fill="#17131f" stroke="#e6edf3" stroke-width="4"/>
+    <text y="72" text-anchor="middle" class="m" font-size="40" font-weight="600" fill="#e6edf3">2450</text>
+    <text y="104" text-anchor="middle" class="t" font-size="18" fill="#8b98a7">rpm</text>
+  </g>
+</svg>

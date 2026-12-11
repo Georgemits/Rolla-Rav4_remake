@@ -79,5 +79,5 @@
 ```sh
 tailscale ssh mtf@mikethefreak-pi mtf-node status
 ```
-Παράδειγμα σωστής εξόδου στο [TESTING.md](TESTING.md#h1-το-pi-στο-γραφείο-χωρίς-αυτοκίνητο). Για προβλήματα:
+Παράδειγμα σωστής εξόδου στο [TESTING.md](TESTING.md#h1-το-pi-στο-γραφείο-χωρίς-αυτοκίνητο). Για προβλήματα δες το [TROUBLESHOOTING](TROUBLESHOOTING.md), και:
 `journalctl -u mtf-node -e`, `journalctl -u mtf-firstboot`, και `mtf-node status --json`.

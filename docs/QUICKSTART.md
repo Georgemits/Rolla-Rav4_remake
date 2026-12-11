@@ -1,14 +1,27 @@
 # Γρήγορο στήσιμο
 
 Μία σελίδα, με τη σειρά. Για λεπτομέρειες: [INSTALL_PI](INSTALL_PI.md), [INSTALL_CAR](INSTALL_CAR.md), [TESTING](TESTING.md).
+Αν κάτι κολλήσει: [TROUBLESHOOTING](TROUBLESHOOTING.md).
 
-**Χρειάζεσαι:** έναν server στο σπίτι (Linux με Docker και Tailscale), ένα Raspberry Pi 4/5 με κάρτα microSD
-(16 GB ή μεγαλύτερη), τον αντάπτορα Vgate iCar2 Bluetooth, έναν καλό φορτιστή USB-C για τον αναπτήρα, και
-λογαριασμό Tailscale.
+## Τι χρειάζεσαι
+
+| | Τι | Σημειώσεις |
+|---|---|---|
+| ✅ | **Raspberry Pi 5 ή 4** | οποιαδήποτε μνήμη· βρίσκει μόνο του ποιο μοντέλο είναι |
+| ✅ | **Θήκη με ψύξη** | ανεμιστηράκι ή θήκη-ψήκτρα: το καλοκαίρι το αυτοκίνητο ξεπερνά τους 60 °C |
+| ✅ | **Κάρτα microSD 16 GB+** | καλής ποιότητας (A1/A2) |
+| ✅ | **Vgate iCar2 Bluetooth** | ELM327, Bluetooth Classic (όχι η έκδοση BLE/Wi-Fi), PIN `1234` |
+| ✅ | **Φορτιστής USB-C αναπτήρα** | τουλάχιστον 3 A / 15 W, ιδανικά με PD, και καλό καλώδιο |
+| ✅ | **Server στο σπίτι** | Linux με Docker, Docker Compose και Tailscale |
+| ✅ | **Λογαριασμός Tailscale** | ο δωρεάν αρκεί· στο tailnet μπαίνουν ο server, το Pi και το κινητό |
+| ➕ | Ρολόι DS3231 | προαιρετικό: σωστή ώρα από την πρώτη στιγμή ([INSTALL_PI §6](INSTALL_PI.md#6-ρολόι-ds3231-προαιρετικό)) |
+| ➕ | Μπαταρία RTC για Pi 5 | προαιρετικό, στο J5· το ίδιο όφελος με το DS3231 |
+
+## Βήματα
 
 1. **Server**
    ```sh
-   git clone <repo> mikethefreak-telemetry && cd mikethefreak-telemetry
+   git clone https://github.com/YiannisRavasopoulos/Rolla.git mikethefreak-telemetry && cd mikethefreak-telemetry
    make init        # βρίσκει το TS_BIND_IP (IP του Tailscale), φτιάχνει server/.env με κωδικούς και τον φάκελο δεδομένων
    make up          # χτίζει και ξεκινάει τα containers, περιμένει μέχρι να είναι υγιή
    server/scripts/create-device.sh   # τυπώνει το token της συσκευής ΜΙΑ φορά: κράτα το για το βήμα 3

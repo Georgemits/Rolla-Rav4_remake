@@ -1,5 +1,8 @@
 # Decisions
 
+> Το αρχείο αυτό είναι στα αγγλικά: είναι σημειώσεις για όποιον αλλάζει τον κώδικα, με τους όρους που
+> χρησιμοποιεί ο ίδιος ο κώδικας. Οι οδηγοί χρήσης είναι όλοι στα ελληνικά.
+
 Format: date · decision · alternatives · why. Newest decisions win where they refine an older one; the
 older entry then points to the newer.
 

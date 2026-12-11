@@ -7,7 +7,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 DOCS = ["README.md", "docs/ARCHITECTURE.md", "docs/CUSTOMIZE.md", "docs/QUICKSTART.md", "docs/TESTING.md",
-        "docs/INSTALL_PI.md", "docs/INSTALL_CAR.md"]
+        "docs/INSTALL_PI.md", "docs/INSTALL_CAR.md", "docs/TROUBLESHOOTING.md"]
 TOP = ("node/", "server/", "sim/", "docs/", "tests/", "scripts/", "reference/")
 MIGRATIONS = "server/db/migrations/"
 GENERATED = {"server/.env", "server/mikethefreak-ca.crt"}  # written by make init / make https-ca
