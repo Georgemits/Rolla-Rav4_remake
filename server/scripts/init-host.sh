@@ -69,7 +69,10 @@ DATA_DIR="$(env_get DATA_DIR)"
 [ -n "$DATA_DIR" ] || die "DATA_DIR is empty in $MTF_ENV_FILE"
 
 # 3. data directory with the right owners ---------------------------------------------
-image_of() { compose --profile grafana config --images 2>/dev/null | grep -m1 "$1" || die "image $1 not found in compose config"; }
+# Read the whole list first: `compose ... | grep -m1` under pipefail fails at random when grep exits
+# early and compose gets SIGPIPE.
+IMAGES="$(compose --profile grafana config --images)" || die "docker compose config failed"
+image_of() { grep -m1 -- "$1" <<<"$IMAGES" || die "image $1 not found in compose config"; }
 uid_gid() {  # uid_gid IMAGE [USER] → "uid:gid" of USER (default: the image's user)
   local img="$1" user="${2:-}"
   docker image inspect "$img" >/dev/null 2>&1 || docker pull -q "$img" >/dev/null
