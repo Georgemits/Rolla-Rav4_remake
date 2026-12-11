@@ -72,12 +72,13 @@ def test_init_host_is_idempotent(stack):
 
 def test_data_dir_owned_by_each_container_user(stack):
     d = stack.data_dir
-    assert {p.name for p in d.iterdir()} >= {"pgdata", "grafana", "ntfy", "caddy", "backups"}
+    assert {p.name for p in d.iterdir()} >= {"pgdata", "grafana", "ntfy", "caddy", "backups", "status"}
     assert os.stat(d / "pgdata").st_uid == image_uid("timescale/timescaledb:2.32.3-pg16", "postgres") == 70
     assert os.stat(d / "grafana").st_uid == image_uid("grafana/grafana:13.3.3") == 472
     assert os.stat(d / "ntfy").st_uid == image_uid("binwiederhier/ntfy:v2.38.4")
     assert os.stat(d / "caddy").st_uid == image_uid("caddy:2.11.9-alpine")
     assert os.stat(d / "backups").st_uid == os.getuid()
+    assert os.stat(d / "status").st_uid == os.getuid(), "make doctor (this user) writes the app's report"
 
 
 def test_no_named_volumes_all_state_in_data_dir(stack):
@@ -335,3 +336,38 @@ def test_make_doctor_on_the_running_stack(stack, tmp_path):
         assert p.returncode != 0 and "❌ worker" in p.stdout and "make logs S=worker" in p.stdout
     finally:
         stack.compose("start", "worker")
+
+
+def test_system_view_end_to_end(stack, token, tmp_path):
+    """D-027 through the real Caddy: the Pi's report on the ingest port only, the host report written by
+    make doctor on the host and read by the api through its read-only mount, refused uploads as events."""
+    st = {"device": "mikethefreak-pi", "sw": "0.5.0", "at": int(time.time() * 1000), "problems": ["clock not synced yet"],
+          "obd": {"link": "connected"}, "buffer": {"depth": 7}, "clock_synced": False}
+    hdr = {"Authorization": f"Bearer {token}"}
+    assert httpx.post(stack.ingest + "/ingest/status", json=st, headers=hdr).status_code == 200
+    assert httpx.post(stack.ui + "/ingest/status", json=st, headers=hdr).status_code == 404, "not on the UI port"
+    assert httpx.post(stack.ingest + "/ingest", json={"device": "x", "samples": []},
+                      headers={"Authorization": "Bearer stale"}).status_code == 401
+
+    fake = tmp_path / "bin"
+    fake.mkdir()
+    (fake / "tailscale").write_text(f"#!/bin/sh\necho {stack.bind_ip}\n")
+    (fake / "tailscale").chmod(0o755)
+    env = {**stack.env, "PATH": f"{fake}:{os.environ['PATH']}"}
+    stack.compose("up", "-d", "--wait", "--wait-timeout", "300", timeout=400)
+    p = subprocess.run([sys.executable, "scripts/doctor.py", "--report"], cwd=ROOT, env=env, capture_output=True,
+                       text=True, timeout=120)
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert (stack.data_dir / "status" / "doctor.json").exists()
+
+    s = httpx.get(stack.ui + "/api/system", timeout=10).json()
+    assert s["host_missing"] is None and {"Tailscale", "api", "worker"} <= {c["name"] for c in s["host"]["checks"]}
+    assert not any(c["name"].startswith("Pi") for c in s["host"]["checks"])
+    pi = next(d for d in s["devices"] if d["name"] == "mikethefreak-pi")
+    assert pi["status"]["problems"] == ["clock not synced yet"] and pi["status"]["buffer"]["depth"] == 7
+    assert any("unknown device token" in e["message"] for e in s["events"])
+    assert s["worker_last_pass"] and s["worker_last_pass"] > time.time() * 1000 - 120_000
+    # the api can read the host report but never write it
+    api = stack.container_id("api")
+    w = stack.sh("docker", "exec", api, "sh", "-c", "touch /status/x", check=False)
+    assert w.returncode != 0 and "Read-only" in w.stderr

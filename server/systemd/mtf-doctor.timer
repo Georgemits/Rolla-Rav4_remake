@@ -1,0 +1,10 @@
+# Every 5 minutes, and 2 minutes after boot: the app shows how old the report is, so a stopped timer shows.
+[Unit]
+Description=mikethefreak health report every 5 minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+
+[Install]
+WantedBy=timers.target

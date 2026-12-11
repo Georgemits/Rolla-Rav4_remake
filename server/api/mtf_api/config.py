@@ -44,3 +44,6 @@ class Settings:
     status_interval_s: float = float(os.environ.get("MTF_STATUS_INTERVAL_S", "5"))
     connected_window_s: float = float(os.environ.get("MTF_CONNECTED_WINDOW_S", "30"))
     run_migrations: bool = os.environ.get("MTF_RUN_MIGRATIONS", "1") == "1"
+    # written on the host by `make doctor` (systemd timer), mounted read-only (D-027)
+    host_report: Path = field(default_factory=lambda: Path(os.environ.get(
+        "MTF_HOST_REPORT", "/status/doctor.json")))

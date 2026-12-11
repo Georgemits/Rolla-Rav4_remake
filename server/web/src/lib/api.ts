@@ -7,12 +7,23 @@ import {
 	demoHealth,
 	demoRules,
 	demoRulesPut,
+	demoSystem,
 	demoTripSamples,
 	demoTrips
 } from './demo.ts';
 import { serverErrors, type FieldErrors } from './forms.ts';
 import { isDemo } from './mode.ts';
-import type { Device, Evaluation, FuelLog, RuleSettings, Trip, TripSamples, UiSettings, VehicleHealth } from './types.ts';
+import type {
+	Device,
+	Evaluation,
+	FuelLog,
+	RuleSettings,
+	SystemInfo,
+	Trip,
+	TripSamples,
+	UiSettings,
+	VehicleHealth
+} from './types.ts';
 
 export class ApiError extends Error {
 	status: number | null; // null = the server could not be reached at all
@@ -144,4 +155,10 @@ export async function addFuel(litres: number, odometer_km: number): Promise<Fuel
 export async function devices(): Promise<Device[]> {
 	if (isDemo()) return demoDevices();
 	return (await get<{ devices: Device[] }>('/api/devices')).devices;
+}
+
+/** Υγεία → Σύστημα (D-027): read-only; nothing here can change the server. */
+export async function system(): Promise<SystemInfo> {
+	if (isDemo()) return demoSystem();
+	return get<SystemInfo>('/api/system');
 }

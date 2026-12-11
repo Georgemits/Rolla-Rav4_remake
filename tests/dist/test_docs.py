@@ -100,7 +100,7 @@ def test_migrations_the_doc_asks_for_are_accepted_by_the_api(tmp_path, monkeypat
     t = text("docs/CUSTOMIZE.md")
     names = sorted({Path(n).name for n in re.findall(r"`((?:server/db/migrations/)?\d{3}\w*\.(?:\w+\.)?sql)`", t)}
                    - {p.name for p in src.iterdir()})
-    assert len(names) >= 3, names  # 007 column + the 008 pair
+    assert len(names) >= 3, names  # 100 column + the 101 pair
     for n in names:  # with the `-- mtf: ...` headers the doc gives on the same line as the file name
         line = next(ln for ln in t.splitlines() if f"{n}`" in ln)
         head = "".join(h + "\n" for h in re.findall(r"`(-- mtf: [^`]+)`", line))
@@ -108,8 +108,8 @@ def test_migrations_the_doc_asks_for_are_accepted_by_the_api(tmp_path, monkeypat
     before = {m.version for m in discover(src)}
     found = discover(d)
     new = [m for m in found if m.version not in before]
-    assert {m.version for m in new} == {"007_fuel_kpa", "008_samples_1m_fuel"}
+    assert {m.version for m in new} == {"100_fuel_kpa", "101_samples_1m_fuel"}
     assert found[-len(new):] == new, "new migrations run after every existing one"
     for ts in (True, False):  # with or without TimescaleDB: the column, then exactly one samples_1m rebuild
-        assert [m.version for m in new if m.applies(ts)] == ["007_fuel_kpa", "008_samples_1m_fuel"]
+        assert [m.version for m in new if m.applies(ts)] == ["100_fuel_kpa", "101_samples_1m_fuel"]
     assert [m.transaction for m in new if m.applies(True)] == [True, False]

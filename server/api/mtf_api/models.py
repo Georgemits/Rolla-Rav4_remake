@@ -47,3 +47,40 @@ class IngestRequest(BaseModel):
 class IngestResponse(BaseModel):
     accepted: int
     duplicates: int
+
+
+Problem = Annotated[str, StringConstraints(max_length=200)]
+
+
+class _Open(BaseModel):
+    model_config = ConfigDict(extra="ignore")  # a newer Pi may send more; only these fields are kept
+
+
+class NodeObd(_Open):
+    link: str | None = Field(default=None, max_length=32)
+    mode: str | None = Field(default=None, max_length=16)
+    adapter: str | None = Field(default=None, max_length=64)
+
+
+class NodeBuffer(_Open):
+    depth: int | None = Field(default=None, ge=0)
+    waiting_for_clock: int | None = Field(default=None, ge=0)
+    dropped: int | None = Field(default=None, ge=0)
+
+
+class NodeUpload(_Open):
+    last_ok: int | None = Field(default=None, ge=0)
+    quarantined: int | None = Field(default=None, ge=0)
+
+
+class NodeStatus(_Open):
+    device: str = Field(min_length=1, max_length=64)
+    sw: str | None = Field(default=None, max_length=32)
+    boot_id: str | None = Field(default=None, max_length=64)
+    at: int = Field(ge=0)
+    uptime_s: int | None = Field(default=None, ge=0)
+    problems: list[Problem] = Field(max_length=10)
+    obd: NodeObd | None = None
+    buffer: NodeBuffer | None = None
+    upload: NodeUpload | None = None
+    clock_synced: bool | None = None

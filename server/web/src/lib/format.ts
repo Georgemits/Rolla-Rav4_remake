@@ -22,12 +22,20 @@ export function duration(seconds: number): string {
 	return h ? `${h}:${String(m).padStart(2, '0')}:${r}` : `${m}:${r}`;
 }
 
+/** "μόλις τώρα" / "πριν 4 s" / "πριν 3 λεπτά" / "πριν 5 ώρες" / "πριν 2 μέρες" — age in seconds. */
+export function ago(ageS: number): string {
+	const a = Math.max(0, Math.round(ageS));
+	if (a <= 1) return 'μόλις τώρα';
+	if (a < 120) return `πριν ${a} s`;
+	if (a < 7200) return `πριν ${Math.round(a / 60)} λεπτά`;
+	if (a < 172800) return `πριν ${Math.round(a / 3600)} ώρες`;
+	return `πριν ${Math.round(a / 86400)} μέρες`;
+}
+
 /** "Live · μόλις τώρα" / "Live · πριν 4 s" / "Offline · πριν 3 λεπτά" — age in seconds. */
 export function liveLabel(ageS: number | null, live: boolean): string {
 	if (ageS === null) return 'Αναμονή για δεδομένα';
-	const a = Math.max(0, Math.round(ageS));
-	const ago = a <= 1 ? 'μόλις τώρα' : a < 120 ? `πριν ${a} s` : a < 7200 ? `πριν ${Math.round(a / 60)} λεπτά` : a < 172800 ? `πριν ${Math.round(a / 3600)} ώρες` : `πριν ${Math.round(a / 86400)} μέρες`;
-	return `${live ? 'Live' : 'Offline'} · ${ago}`;
+	return `${live ? 'Live' : 'Offline'} · ${ago(ageS)}`;
 }
 
 export const STATUS_BADGE: Record<string, [string, string]> = {

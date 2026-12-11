@@ -1,5 +1,16 @@
 /** UI demo mode (`?demo=1`): a built-in generator, no backend at all. */
-import type { Device, Evaluation, FuelEntry, FuelLog, RuleSettings, Sample, Trip, TripSamples, VehicleHealth } from './types.ts';
+import type {
+	Device,
+	Evaluation,
+	FuelEntry,
+	FuelLog,
+	RuleSettings,
+	Sample,
+	SystemInfo,
+	Trip,
+	TripSamples,
+	VehicleHealth
+} from './types.ts';
 
 /** Small deterministic PRNG so demo trips look the same on every visit. */
 export function rng(seed: number): () => number {
@@ -179,4 +190,57 @@ export function demoHealth(): VehicleHealth {
 
 export function demoDevices(): Device[] {
 	return [{ name: 'mikethefreak-pi', sw: 'demo', created_at: Date.now() - 30 * 86_400_000, last_seen_at: Date.now() }];
+}
+
+export function demoSystem(): SystemInfo {
+	const now = Date.now();
+	return {
+		version: 'demo',
+		now,
+		host: {
+			at: now - 3 * 60_000,
+			version: 'demo',
+			checks: [
+				{ level: 'ok', name: 'Tailscale', detail: '100.64.0.9 = TS_BIND_IP', fix: '' },
+				...['db', 'api', 'worker', 'web', 'ntfy'].map((n) => ({
+					level: 'ok' as const,
+					name: n,
+					detail: 'running, healthy',
+					fix: ''
+				})),
+				{ level: 'ok', name: 'disk', detail: '212 GB free in DATA_DIR', fix: '' },
+				{ level: 'warn', name: 'backup', detail: 'newest is 9 days ago', fix: 'make backup' }
+			]
+		},
+		host_missing: null,
+		worker_last_pass: now - 8_000,
+		devices: [
+			{
+				name: 'mikethefreak-pi',
+				sw: 'demo',
+				last_seen: now - 4_000,
+				status_at: now - 40_000,
+				status: {
+					at: now - 40_000,
+					sw: 'demo',
+					uptime_s: 1800,
+					problems: [],
+					obd: { link: 'connected', mode: 'bluetooth', adapter: 'ELM327 v1.5' },
+					buffer: { depth: 4, waiting_for_clock: 0, dropped: 0 },
+					upload: { last_ok: now - 4_000, quarantined: 0 },
+					clock_synced: true
+				}
+			}
+		],
+		events: [
+			{
+				at: now - 26 * 3_600_000,
+				last_at: now - 25 * 3_600_000,
+				source: 'worker',
+				level: 'warning',
+				message: 'notification via ntfy failed: connection refused',
+				count: 3
+			}
+		]
+	};
 }

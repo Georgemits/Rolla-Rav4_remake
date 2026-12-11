@@ -35,6 +35,7 @@ class Receiver:
         self.script = list(script or [])
         self.rows: dict[int, dict] = {}
         self.bodies: list[dict] = []
+        self.reports: list[dict] = []  # POST /ingest/status: the node's health reports (report.py)
         self.statuses: list[int] = []
         outer = self
 
@@ -46,6 +47,9 @@ class Receiver:
                 body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
                 if self.headers.get("Authorization") != f"Bearer {outer.token}":
                     return self._send(401, {"detail": "bad token"})
+                if self.path.rstrip("/").endswith("/ingest/status"):
+                    outer.reports.append(body)
+                    return self._send(200, {"ok": True})
                 if outer.script:
                     code = outer.script.pop(0)
                     if code != 200:

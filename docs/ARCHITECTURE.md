@@ -41,17 +41,21 @@ flowchart LR
   tailnet (`TS_BIND_IP`). Το Pi (`tag:car`) βλέπει μόνο τη 8081. Οι συσκευές του Mike βλέπουν τις 8080,
   8082 και 3000. Ο κανόνας είναι στο `server/tailscale/acl.example.hujson`, και το S5 ελέγχει ότι ισχύει.
 - **Ένα container, δύο sites:** η 8080 σερβίρει την εφαρμογή και το `/api`, ενώ το `/ingest` εκεί απαντά 404.
-  Η 8081 σερβίρει μόνο `POST /ingest` και `GET /healthz`. Το προαιρετικό HTTPS προσθέτει ένα τρίτο site
+  Η 8081 σερβίρει μόνο `POST /ingest`, `POST /ingest/status` (η κατάσταση του Pi) και `GET /healthz`. Το προαιρετικό HTTPS προσθέτει ένα τρίτο site
   με τις ίδιες διαδρομές με την 8080 ([CUSTOMIZE](CUSTOMIZE.md#https)).
 - **Όλη η κατάσταση σε έναν φάκελο** (`DATA_DIR`, π.χ. `/srv/mikethefreak`): `pgdata/`, `grafana/`,
-  `ntfy/`, `caddy/`, `backups/`. Δεν υπάρχουν named volumes.
+  `ntfy/`, `caddy/`, `backups/`, `status/`. Δεν υπάρχουν named volumes.
+- **Υγεία → Σύστημα, μόνο ανάγνωση (D-027):** το api δεν βλέπει τον host (δεν έχει docker socket). Ένας
+  systemd timer στον host τρέχει το `make doctor` κάθε 5 λεπτά και γράφει το `status/doctor.json`, που
+  το api διαβάζει από read-only mount. Το Pi στέλνει την κατάστασή του στο `/ingest/status`, και api και
+  worker γράφουν τα πρόσφατα προβλήματα στον πίνακα `events`. Όλα σερβίρονται από το `GET /api/system`.
 
 | Φάκελος | Τι είναι |
 |---|---|
-| `node/mtf_node/` | Η υπηρεσία στο Pi: `transports.py` (RFCOMM/TCP/PTY), `elm.py` (εντολές ELM327), `pairing.py`, `sampler.py`, `clock.py`, `buffer.py`, `uplink.py`, `cli.py` (`mtf-node status`) |
+| `node/mtf_node/` | Η υπηρεσία στο Pi: `transports.py` (RFCOMM/TCP/PTY), `elm.py` (εντολές ELM327), `pairing.py`, `sampler.py`, `clock.py`, `buffer.py`, `uplink.py`, `report.py` (κατάσταση προς τον server), `cli.py` (`mtf-node status`) |
 | `node/mtf_elm/` | Symlinks στο `sim/elm327/`: `protocol.py` (πίνακας PID, αποκωδικοποίηση, ποια PID διαβάζονται συχνά), και `driving_model.py` + `faults.py` για τη synthetic πηγή του node (D-016) |
 | `node/setup/`, `node/image/` | `setup-pi.sh`, `firstboot.py`, το stage του pi-gen για το έτοιμο image |
-| `server/api/mtf_api/` | `main.py` (ingest, live SSE, trips, healthz), `vehicle.py` (κανόνες, καύσιμα, υγεία, συσκευές), `migrate.py` |
+| `server/api/mtf_api/` | `main.py` (ingest, live SSE, trips, healthz), `vehicle.py` (κανόνες, καύσιμα, υγεία, συσκευές), `system.py` (Σύστημα), `migrate.py` |
 | `server/worker/mtf_worker/` | `trips.py` + `segmentation.py` (διαδρομές), `rules.py` + `evaluate.py` (κανόνες), `notify.py`, `calibration.py`, `fuel.py` |
 | `server/db/migrations/` | SQL με οδηγίες στην κεφαλίδα (`-- mtf: requires timescaledb`), εφαρμόζονται από το api στην εκκίνηση |
 | `server/web/` | SvelteKit PWA (`src/routes/`, `src/lib/`), `Caddyfile`, `https.caddy` |
@@ -158,6 +162,8 @@ erDiagram
     text sw
     timestamptz last_seen_at
     timestamptz dtc_checked_at
+    jsonb status "η αναφορά του Pi"
+    timestamptz status_at
   }
   samples {
     int device_id PK
@@ -209,6 +215,14 @@ erDiagram
     text status
     bigint trip_id
     text channel
+  }
+  events {
+    bigint id PK
+    timestamptz last_at
+    text source "api ή worker"
+    text level
+    text message
+    int count
   }
 ```
 

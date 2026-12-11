@@ -10,7 +10,7 @@ from pathlib import Path
 
 import asyncpg
 
-from . import calibration, evaluate, notify, rules
+from . import calibration, evaluate, events, notify, rules
 from .logs import setup_logging
 from .trips import process_all
 
@@ -58,9 +58,15 @@ async def main() -> None:
                 await calibration.update(c)
                 await evaluate.evaluate_pending(c, defaults)
                 await evaluate.notify_changes(c, notifiers, defaults["rules"].keys())
+                await events.pass_done(c)
             HEARTBEAT.write_text(str(time.time()))  # healthcheck: a pass completed recently
-        except Exception:  # noqa: BLE001 - keep the loop alive, log and retry next pass
+        except Exception as e:  # noqa: BLE001 - keep the loop alive, log and retry next pass
             log.exception("worker pass failed")
+            try:
+                async with pool.acquire(timeout=5) as c:
+                    await events.record(c, "error", f"worker pass failed: {type(e).__name__}: {e}")
+            except Exception:  # noqa: BLE001 - the database itself may be what failed
+                pass
         try:
             await asyncio.wait_for(stop.wait(), timeout=interval)
         except asyncio.TimeoutError:

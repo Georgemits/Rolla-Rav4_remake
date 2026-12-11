@@ -123,3 +123,20 @@ def test_parse_ps_both_compose_formats():
     arr = '[{"Service":"api","State":"running","Health":"healthy"},{"Service":"db","State":"exited","Health":""}]'
     want = {"api": {"state": "running", "health": "healthy"}, "db": {"state": "exited", "health": ""}}
     assert doctor.parse_ps(line) == doctor.parse_ps(arr) == want
+
+
+def test_report_for_the_app_has_the_host_checks_only(tmp_path):
+    """Each Pi reports itself to the api: the host report leaves the Pi lines out (D-027)."""
+    checks = doctor.evaluate(facts(pi_status={"problems": []}))
+    rep = doctor.report(checks, "0.5.0", 1_765_380_000_000)
+    names = [c["name"] for c in rep["checks"]]
+    assert "Tailscale" in names and "backup" in names and not any(n.startswith("Pi") for n in names)
+    assert rep["at"] == 1_765_380_000_000 and rep["version"] == "0.5.0"
+    assert set(rep["checks"][0]) == {"level", "name", "detail", "fix"}
+    path = tmp_path / "status" / "doctor.json"
+    doctor.write_report(path, rep)
+    import json
+    import stat
+    assert json.loads(path.read_text()) == rep
+    assert stat.S_IMODE(path.stat().st_mode) == 0o644, "the api container (another uid) reads it"
+    assert not list(path.parent.glob("*.tmp"))

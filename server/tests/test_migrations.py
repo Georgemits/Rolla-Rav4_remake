@@ -17,7 +17,7 @@ def tables(dsn):
 def test_timescale_schema_hypertable_compression_and_cagg(timescale):
     dsn = timescale.new_db()
     applied = run(migrate.migrate(dsn, MIGRATIONS))
-    assert applied == ["001_schema", "002_timescale", "003_samples_1m", "004_evaluated_at", "005_vehicle", "006_ui_settings"]
+    assert applied == ["001_schema", "002_timescale", "003_samples_1m", "004_evaluated_at", "005_vehicle", "006_ui_settings", "007_system"]
     assert TABLES <= tables(dsn)
     assert q(dsn, "SELECT hypertable_name FROM timescaledb_information.hypertables")[0][0] == "samples"
     assert q(dsn, "SELECT compression_enabled FROM timescaledb_information.hypertables")[0][0] is True
@@ -41,7 +41,7 @@ def test_rerun_is_noop(timescale):
 def test_plain_postgres_skips_timescale_and_gets_fallback_view(plain_pg):
     dsn = plain_pg.new_db()
     applied = run(migrate.migrate(dsn, MIGRATIONS))
-    assert applied == ["001_schema", "003_samples_1m", "004_evaluated_at", "005_vehicle", "006_ui_settings"]
+    assert applied == ["001_schema", "003_samples_1m", "004_evaluated_at", "005_vehicle", "006_ui_settings", "007_system"]
     assert TABLES <= tables(dsn)
     assert q(dsn, "SELECT count(*) FROM pg_views WHERE viewname = 'samples_1m'")[0][0] == 1
     # the fallback view really aggregates per minute

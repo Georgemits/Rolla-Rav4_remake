@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import pwd
 import re
 import subprocess
 from pathlib import Path
@@ -122,7 +123,8 @@ def run_init(workdir, *args, path_prefix=None, input=None, extra_env=None):
         env["PATH"] = f"{path_prefix}:{env['PATH']}"
     env.update(extra_env or {})
     return subprocess.run(["server/scripts/init-host.sh", "--data-dir", str(workdir / "data"), *args], cwd=ROOT,
-                          env=env, capture_output=True, text=True, timeout=300, input=input)
+                          env=env, capture_output=True, text=True, timeout=300,
+                          input="" if input is None else input)  # never a terminal: prompts get "no"
 
 
 def test_ts_bind_ip_comes_from_tailscale(workdir):
@@ -150,7 +152,7 @@ def test_tailscale_not_installed(workdir):
 def dropin_env(workdir):
     fake_bin(workdir / "bin", "systemctl", f'echo "$@" >> {workdir}/systemctl.log')
     return {"TS_BIND_IP": "127.0.0.1", "MTF_DROPIN_DIR": str(workdir / "dropin"),
-            "MTF_SYSTEMCTL": str(workdir / "bin" / "systemctl")}
+            "MTF_UNIT_DIR": str(workdir / "units"), "MTF_SYSTEMCTL": str(workdir / "bin" / "systemctl")}
 
 
 @pytest.mark.parametrize("answer", ["n\n", ""])
@@ -163,18 +165,18 @@ def test_dropin_not_installed_without_confirmation(workdir, answer):
 
 
 def test_dropin_installed_with_confirmation_and_idempotent(workdir):
-    p = run_init(workdir, input="y\n", extra_env=dropin_env(workdir))
+    p = run_init(workdir, "--no-timer", input="y\n", extra_env=dropin_env(workdir))
     assert p.returncode == 0, p.stderr
     target = workdir / "dropin" / "10-after-tailscale.conf"
     assert target.read_text() == (SERVER / "tailscale/docker-after-tailscale.conf").read_text()
     assert (workdir / "systemctl.log").read_text().split() == ["daemon-reload"]
-    p = run_init(workdir, "--yes", extra_env=dropin_env(workdir))
+    p = run_init(workdir, "--yes", "--no-timer", extra_env=dropin_env(workdir))
     assert "already installed" in p.stdout
     assert (workdir / "systemctl.log").read_text().split() == ["daemon-reload"]  # not reloaded again
 
 
 def test_dropin_installed_with_yes(workdir):
-    p = run_init(workdir, "--yes", extra_env=dropin_env(workdir))
+    p = run_init(workdir, "--yes", "--no-timer", extra_env=dropin_env(workdir))
     assert p.returncode == 0, p.stderr
     assert (workdir / "dropin" / "10-after-tailscale.conf").exists()
 
@@ -209,3 +211,29 @@ def test_init_takes_the_servers_settings_from_deploy_toml(workdir):
     env = (workdir / ".env").read_text().splitlines()
     assert any(ln.startswith("UI_PORT=9292 ") for ln in env) and "NTFY_TOPIC=corolla" in env
     assert [ln for ln in env if ln.startswith("POSTGRES_PASSWORD=")] == secrets, "secrets are never touched"
+
+
+# ------------------------------------------------------------------ the doctor timer (D-027)
+
+
+@pytest.mark.parametrize("answer", ["n\n", ""])
+def test_doctor_timer_not_installed_without_confirmation(workdir, answer):
+    p = run_init(workdir, "--no-dropin", input=answer, extra_env=dropin_env(workdir))
+    assert p.returncode == 0, p.stderr
+    assert "skipped the doctor timer" in p.stdout and not (workdir / "units").exists()
+    assert (workdir / "data" / "status").is_dir() and (workdir / "data" / "status").stat().st_uid == os.getuid()
+
+
+def test_doctor_timer_installed_for_this_repo_and_user_and_idempotent(workdir):
+    p = run_init(workdir, "--no-dropin", "--yes", extra_env=dropin_env(workdir))
+    assert p.returncode == 0, p.stderr
+    svc = (workdir / "units" / "mtf-doctor.service").read_text()
+    assert "@" not in svc.replace("@…@", ""), "every placeholder filled"
+    assert f"User={pwd.getpwuid(os.getuid()).pw_name}" in svc
+    assert f"ExecStart=/usr/bin/env python3 {ROOT}/scripts/doctor.py --report" in svc
+    assert f"MTF_ENV_FILE={workdir / '.env'}" in svc
+    assert "OnUnitActiveSec=5min" in (workdir / "units" / "mtf-doctor.timer").read_text()
+    assert (workdir / "systemctl.log").read_text().splitlines() == ["daemon-reload", "enable --now mtf-doctor.timer"]
+    p = run_init(workdir, "--no-dropin", "--yes", extra_env=dropin_env(workdir))
+    assert "doctor timer already installed" in p.stdout
+    assert len((workdir / "systemctl.log").read_text().splitlines()) == 2, "not reloaded again"

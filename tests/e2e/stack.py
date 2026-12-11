@@ -74,7 +74,7 @@ class Stack:
         return self.sh("bash", "-c", '. server/scripts/lib.sh && compose "$@"', "compose", *args, **kw)
 
     def init(self):
-        return self.sh("server/scripts/init-host.sh", "--yes", "--no-dropin", "--data-dir", str(self.data_dir))
+        return self.sh("server/scripts/init-host.sh", "--yes", "--no-dropin", "--no-timer", "--data-dir", str(self.data_dir))
 
     def up(self):
         self.make("up", timeout=1200)

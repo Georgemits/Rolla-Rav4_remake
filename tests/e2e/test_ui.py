@@ -327,6 +327,38 @@ def test_offline_banner_when_the_server_is_unreachable(page):
     assert [e for e in page.console.errors if "ERR_CONNECTION_REFUSED" not in e] == []
 
 
+def test_system_section_shows_the_server_and_the_pi_read_only(page, stack, history):
+    """Υγεία → Σύστημα (D-027): what make doctor wrote on the host, the Pi's own report, recent problems.
+    Read-only: no button, no form, and the api route refuses anything but GET."""
+    now = int(time.time() * 1000)
+    (stack.data_dir / "status" / "doctor.json").write_text(json.dumps({"at": now - 120_000, "version": "e2e", "checks": [
+        {"level": "ok", "name": "Tailscale", "detail": "127.0.0.1 = TS_BIND_IP", "fix": ""},
+        {"level": "fail", "name": "worker", "detail": "exited", "fix": "make logs S=worker, then make up"}]}))
+    hdr = {"Authorization": f"Bearer {history['token']}"}
+    st = {"device": "mikethefreak-pi", "sw": "e2e", "at": now, "problems": ["OBD link is no-ecu"],
+          "obd": {"link": "no-ecu", "adapter": "ELM327 v1.5"}, "buffer": {"depth": 12, "dropped": 0}, "clock_synced": True}
+    assert httpx.post(stack.ingest + "/ingest/status", json=st, headers=hdr).status_code == 200
+    assert httpx.post(stack.ingest + "/ingest", json={"device": "x", "samples": []},
+                      headers={"Authorization": "Bearer old-card"}).status_code == 401
+    page.goto(page.base + "/health")
+    server = page.get_by_test_id("system-server")
+    expect(server).to_contain_text("Τελευταίος πριν 2 λεπτά")
+    expect(server).to_contain_text("exited → στον server: make logs S=worker, then make up")
+    expect(server.locator(".sd[style*='--crit']")).to_have_count(1)
+    pi = page.get_by_test_id("system-pi")
+    expect(pi).to_contain_text("Pi · mikethefreak-pi")
+    expect(pi).to_contain_text("Ο αντάπτορας απαντά, η ECU όχι")
+    expect(pi).to_contain_text("12 δείγματα περιμένουν αποστολή")
+    expect(pi).to_contain_text("OBD link is no-ecu")
+    ev = page.get_by_test_id("system-events")
+    ev.locator("summary").click()
+    expect(ev).to_contain_text("unknown device token")
+    section = page.locator("section[aria-label='Υγεία']")
+    expect(section.locator("button, input, form, select")).to_have_count(0)
+    shoot_full(page, "system")
+    assert page.console.errors == []
+
+
 def test_demo_mode_works_without_any_server(page):
     block_server(page)
     page.goto(page.base + "/?demo=1")
@@ -344,6 +376,8 @@ def test_demo_mode_works_without_any_server(page):
     page.locator("nav a", has_text="Υγεία").click()
     expect(page.get_by_test_id("health-checks").locator(".check")).to_have_count(6)
     expect(page.get_by_test_id("ltft").locator(".bars > div[data-value='-1.9']")).to_have_count(1)
+    expect(page.get_by_test_id("system-server")).to_contain_text("running, healthy")
+    expect(page.get_by_test_id("system-pi")).to_contain_text("Συνδεδεμένος")
     page.locator("nav a", has_text="Ρυθμίσεις").click()
     expect(page.locator("#rCoolant")).to_have_value("105")
     page.locator("#rCoolant").fill("200")

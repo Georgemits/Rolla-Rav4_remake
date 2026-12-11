@@ -1,5 +1,5 @@
 """FastAPI app. One process serves every route; Caddy splits them across the two ports:
-UI port → /api/*, /healthz;  ingest port → POST /ingest, GET /healthz.
+UI port → /api/*, /healthz;  ingest port → POST /ingest, POST /ingest/status, GET /healthz.
 
 Run: uvicorn --factory mtf_api.main:create_app --host 0.0.0.0 --port 8000
 """
@@ -17,11 +17,11 @@ from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import ValidationError
 
-from . import migrate, ui, vehicle
+from . import migrate, system, ui, vehicle
 from .config import Settings
 from .live import Broker
 from .logs import setup_logging
-from .models import METRICS, IngestRequest, IngestResponse
+from .models import METRICS, IngestRequest, IngestResponse, NodeStatus
 
 log = logging.getLogger("mtf.api")
 
@@ -135,9 +135,46 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 raise HTTPException(413, f"body larger than {settings.max_body_bytes} bytes")
         return bytes(body)
 
+    def refusal(request: Request, e: HTTPException) -> str | None:
+        """The events line for a refused upload (Υγεία → Σύστημα); None for what is not a problem."""
+        who = getattr(request.state, "device", None)
+        if e.status_code == 401:
+            return f"upload refused: {e.detail} (a card with an old token? make card, or rotate-token.sh)"
+        if e.status_code in (413, 422):
+            d = e.detail
+            if isinstance(d, list) and d and isinstance(d[0], dict):
+                d = f"{'.'.join(str(x) for x in d[0].get('loc', []))}: {d[0].get('msg', '')}"
+            return f"upload from {who or '?'} refused ({e.status_code}): {d}"
+        return None
+
     @app.post("/ingest", response_model=IngestResponse)
     async def ingest(request: Request):
+        try:
+            return await ingest_batch(request)
+        except HTTPException as e:
+            if msg := refusal(request, e):
+                await system.record(pool(request), "api", "warning" if e.status_code == 401 else "error", msg)
+            raise
+
+    @app.post("/ingest/status")
+    async def node_status(request: Request):
+        """The Pi's own health report (contract: node-status.schema.json), kept on its device row."""
+        device_id, _ = await device_for(request)
+        if not request.app.state.limiter.allow(device_id):
+            raise HTTPException(429, "rate limit", headers={"Retry-After": "1"})
+        raw = await read_limited(request)
+        try:
+            st = NodeStatus.model_validate_json(raw)
+        except ValidationError as e:
+            raise HTTPException(422, json.loads(e.json(include_url=False))) from e
+        await pool(request).execute(
+            "UPDATE devices SET status = $2::jsonb, status_at = now(), sw = coalesce($3, sw) WHERE id = $1",
+            device_id, st.model_dump_json(exclude_none=True), st.sw)
+        return {"ok": True}
+
+    async def ingest_batch(request: Request):
         device_id, device_name = await device_for(request)
+        request.state.device = device_name
         if not request.app.state.limiter.allow(device_id):
             raise HTTPException(429, "rate limit", headers={"Retry-After": "1"})
         raw = await read_limited(request)
@@ -279,6 +316,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(vehicle.router(pool))
     app.include_router(ui.router(pool))
+    app.include_router(system.router(pool, settings.host_report))
     return app
 
 

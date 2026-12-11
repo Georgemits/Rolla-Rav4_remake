@@ -34,8 +34,9 @@
    make init        # βρίσκει την IP του Tailscale, γράφει server/.env από το deploy.toml, φτιάχνει κωδικούς
    make up          # χτίζει και ξεκινάει τα containers, περιμένει μέχρι να είναι υγιή
    ```
-   Το `make init` ρωτάει πριν εγκαταστήσει το drop-in που κάνει το Docker να ξεκινάει μετά το Tailscale·
-   απάντησε «ναι». Οι θύρες ανοίγουν μόνο στη διεύθυνση Tailscale του server, ποτέ στο LAN ή στο internet.
+   Το `make init` ρωτάει πριν εγκαταστήσει δύο μικρά πράγματα στο systemd: το drop-in που κάνει το Docker να
+   ξεκινάει μετά το Tailscale, και τον έλεγχο κάθε 5 λεπτά που δείχνει η εφαρμογή στο Υγεία → Σύστημα.
+   Απάντησε «ναι» και στα δύο. Οι θύρες ανοίγουν μόνο στη διεύθυνση Tailscale του server, ποτέ στο LAN ή στο internet.
 
 2. **Tailscale (admin console)**
    - *Access controls:* βάλε το περιεχόμενο του `server/tailscale/acl.example.hujson`. Αν υπάρχει ο

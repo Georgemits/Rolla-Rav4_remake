@@ -14,7 +14,7 @@ import logging
 
 import asyncpg
 
-from . import notify, rules
+from . import events, notify, rules
 
 log = logging.getLogger("mtf.worker.rules")
 TS_MS = "(extract(epoch FROM {c}) * 1000)::bigint"
@@ -123,6 +123,7 @@ async def notify_changes(c: asyncpg.Connection, notifiers: list[notify.Notifier]
                 n.send(m)
             except Exception as e:  # noqa: BLE001 - one channel failing must not stop the others
                 log.warning("notification failed", extra={"channel": n.channel, "rule": rule, "error": str(e)})
+                await events.record(c, "warning", f"notification via {n.channel} failed: {e}")
                 continue  # not recorded: retried next pass
             await c.execute("INSERT INTO notifications_sent (rule, status, trip_id, channel, message) "
                             "VALUES ($1, $2, $3, $4, $5)", rule, cur["status"], cur["trip_id"], n.channel,

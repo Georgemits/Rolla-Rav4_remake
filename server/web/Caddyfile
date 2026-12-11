@@ -50,7 +50,7 @@
 	import ui
 }
 
-# Site 2 (INGEST_PORT): only POST /ingest and GET /healthz, for tag:car.
+# Site 2 (INGEST_PORT): only POST /ingest, POST /ingest/status and GET /healthz, for tag:car.
 :8081 {
 	log {
 		output stdout
@@ -58,7 +58,7 @@
 	}
 	@ingest {
 		method POST
-		path /ingest
+		path /ingest /ingest/status
 	}
 	handle @ingest {
 		reverse_proxy api:8000

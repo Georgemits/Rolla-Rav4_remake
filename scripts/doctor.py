@@ -9,6 +9,10 @@ state and healthcheck, the three ports answering on TS_BIND_IP, when each Pi las
 which version, free disk space, the newest backup. With PI=<host> (from a laptop or phone in the
 tailnet, where Tailscale SSH to the Pi is allowed) it also asks the Pi itself (`mtf-node status`).
 
+`--report [PATH]` writes the same checks as JSON for the app (Υγεία → Σύστημα, D-027), default
+${DATA_DIR}/status/doctor.json; the systemd timer that `make init` installs runs it every 5 minutes.
+The Pi lines are left out there: the api shows each Pi's own, fresher report.
+
 gather() collects facts (each may be missing); evaluate() turns them into checks and is pure (tested).
 Env: MTF_ENV_FILE, MTF_DEPLOY_FILE, and the compose overrides of server/scripts/lib.sh.
 """
@@ -250,12 +254,42 @@ def gather(pi_host: str | None) -> dict:
 ICON = {"ok": "✅", "warn": "⚠️ ", "fail": "❌"}
 
 
+def report(checks: list[Check], version: str, now_ms: int) -> dict:
+    """The JSON the api serves read-only: host checks only (each Pi reports itself)."""
+    return {"at": now_ms, "version": version,
+            "checks": [{"level": c.level, "name": c.name, "detail": c.detail, "fix": c.fix}
+                       for c in checks if not c.name.startswith("Pi")]}
+
+
+def write_report(path: Path, data: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1))
+    tmp.chmod(0o644)
+    tmp.replace(path)  # atomic: the api never reads half a file
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="doctor.py")
     ap.add_argument("--pi", help="also ask this Pi over Tailscale SSH (mtf-node status)")
+    ap.add_argument("--report", nargs="?", const="", metavar="PATH",
+                    help="write the checks as JSON for the app (default ${DATA_DIR}/status/doctor.json)")
     args = ap.parse_args(argv)
     facts = gather(args.pi)
     checks = evaluate(facts)
+    if args.report is not None:
+        data_dir = (facts.get("env") or {}).get("DATA_DIR", "")
+        path = Path(args.report or f"{data_dir}/status/doctor.json")
+        if not args.report and not data_dir:
+            print("no DATA_DIR in server/.env: run make init", file=sys.stderr)
+            return 1
+        try:
+            write_report(path, report(checks, facts["version"], int(time.time() * 1000)))
+        except OSError as e:
+            print(f"cannot write {path}: {e} (make init creates it with the right owner)", file=sys.stderr)
+            return 1
+        print(f"wrote {path}")
+        return 0
     print(f"mikethefreak doctor  (v{facts['version']})")
     width = max(len(c.name) for c in checks)
     for c in checks:

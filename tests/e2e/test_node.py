@@ -3,6 +3,7 @@ exactly what the emulator served. Upload target: a small real HTTP receiver with
 from __future__ import annotations
 
 import json
+import time
 
 import jsonschema
 import pytest
@@ -17,6 +18,7 @@ _schemas = [json.loads(p.read_text()) for p in CONTRACT.glob("*.schema.json")]
 INGEST = jsonschema.Draft202012Validator(
     json.loads((CONTRACT / "ingest.schema.json").read_text()),
     registry=Registry().with_resources((s["$id"].rsplit("/", 1)[-1], Resource.from_contents(s)) for s in _schemas))
+NODE_STATUS = jsonschema.Draft202012Validator(json.loads((CONTRACT / "node-status.schema.json").read_text()))
 
 
 @pytest.fixture
@@ -47,6 +49,13 @@ def test_s1_tcp(rx):
         cli = node.cli_status()
         assert cli.returncode == 1, cli.stdout          # degraded: ECU silent
         assert any("ECU does not answer" in p for p in json.loads(cli.stdout)["problems"])
+        # the same problem reaches the server as a health report (D-027) within a report tick (5 s), not a minute
+        end = time.time() + 12
+        while time.time() < end and not any("ECU does not answer" in p for r in rx.reports for p in r["problems"]):
+            time.sleep(0.5)
+        assert any("ECU does not answer" in p for r in rx.reports for p in r["problems"]), rx.reports
+        for r in rx.reports:
+            NODE_STATUS.validate(r)
         emu.fault("no-ecu", on=False)                     # ignition on again: sampling resumes
         node.wait_samples(st["sampling"]["samples"] + 10)
         assert lost["rpm"] <= 1

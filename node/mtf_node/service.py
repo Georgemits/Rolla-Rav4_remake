@@ -1,4 +1,5 @@
-"""The node service: wires source → sampler → buffer → uplink, plus clock, status and watchdog.
+"""The node service: wires source → sampler → buffer → uplink, plus clock, status, the health report
+to the server (report.py) and watchdog.
 
 Started by systemd (mtf-node.service, Type=notify). It does NOT wait for the network: sampling
 starts as soon as the adapter answers; the uplink catches up whenever the server is reachable.
@@ -13,7 +14,7 @@ import signal
 import time
 from pathlib import Path
 
-from . import __version__, pairing, sdnotify
+from . import __version__, pairing, report, sdnotify
 from .buffer import Buffer
 from .clock import Clock, SyncProbe
 from .config import Config
@@ -22,7 +23,7 @@ from .gps import Gpsd
 from .sampler import Sampler
 from .sources.synthetic import SyntheticSource
 from .transports import from_config
-from .uplink import Uplink
+from .uplink import Uplink, http_post
 
 log = logging.getLogger("mtf.node")
 
@@ -48,6 +49,7 @@ class Node:
                              self.clock.boot_id, cfg.uplink.live_interval_s, cfg.uplink.backlog_chunk,
                              cfg.server.timeout_s, cfg.uplink.backoff_initial_s, cfg.uplink.backoff_max_s,
                              dtc_source=lambda: self.sampler.state.dtc if self.sampler else None)
+        self.reporter = report.Reporter(cfg.server.endpoints, cfg.server.token, http_post, cfg.server.timeout_s)
         self.started = time.time()
         self.mac: str | None = None
         self.pair_error: str | None = None
@@ -126,6 +128,19 @@ class Node:
             except asyncio.TimeoutError:
                 pass
 
+    async def _reporting(self) -> None:
+        """The health report to the server, in its own task: a slow server never delays the watchdog."""
+        while not self.stop.is_set():
+            try:
+                rep = report.build(self.status(), self.cfg.node.device, self.clock.boot_id, int(time.time() * 1000))
+                await self.reporter.tick(rep, time.monotonic())
+            except Exception as e:  # noqa: BLE001 - the report is optional, sampling is not
+                log.warning("status report failed", extra={"error": str(e)})
+            try:
+                await asyncio.wait_for(self.stop.wait(), 5.0)
+            except asyncio.TimeoutError:
+                pass
+
     async def run(self) -> None:
         loop = asyncio.get_running_loop()
         for sig in (signal.SIGTERM, signal.SIGINT):
@@ -134,7 +149,8 @@ class Node:
         sdnotify.notify("READY=1")
         log.info("node started", extra={"version": __version__, "mode": self.cfg.obd.mode,
                                         "boot_id": self.clock.boot_id, "clock_synced": self.clock.synced})
-        tasks = [asyncio.create_task(self._housekeeping()), asyncio.create_task(self.uplink.run(self.stop))]
+        tasks = [asyncio.create_task(self._housekeeping()), asyncio.create_task(self.uplink.run(self.stop)),
+                 asyncio.create_task(self._reporting())]
         if self.gps:
             tasks.append(asyncio.create_task(self.gps.run(self.stop)))
         self.source = await self._make_source()

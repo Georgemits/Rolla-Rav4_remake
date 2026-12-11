@@ -33,13 +33,14 @@ make deploy-node HOST=mikethefreak-pi   # στο Pi, μέσω Tailscale SSH
 3. **Συμβόλαιο:** πρόσθεσε το πεδίο στο `docs/contract/sample.schema.json` και στο `Sample` του
    `server/api/mtf_api/models.py`, με τα ίδια όρια. Το `server/tests/test_api.py`
    (`test_pydantic_models_match_contract`) ελέγχει ότι τα δύο συμφωνούν.
-4. **Βάση:** νέο migration, π.χ. `server/db/migrations/007_fuel_kpa.sql` με μία γραμμή:
+4. **Βάση:** νέο migration, π.χ. `server/db/migrations/100_fuel_kpa.sql` με μία γραμμή:
    `ALTER TABLE samples ADD COLUMN fuel_kpa real;`. Αν θέλεις τη μέτρηση και στο `samples_1m`, χρειάζεσαι δύο
-   ακόμα αρχεία με τον επόμενο αριθμό, όπως το 003 (όνομα: τρία ψηφία, `_`, πεζά/ψηφία/`_`):
-   - `008_samples_1m_fuel.sql` με κεφαλίδα `-- mtf: requires timescaledb` και `-- mtf: no-transaction`:
+   ακόμα αρχεία με τον επόμενο αριθμό, όπως το 003 (όνομα: τρία ψηφία, `_`, πεζά/ψηφία/`_`). Τα δικά σου
+   migrations ξεκινούν από το 100: οι επόμενες εκδόσεις του έργου παίρνουν τους μικρούς αριθμούς και δεν συγκρούονται:
+   - `101_samples_1m_fuel.sql` με κεφαλίδα `-- mtf: requires timescaledb` και `-- mtf: no-transaction`:
      `DROP MATERIALIZED VIEW samples_1m;`, ξανά το `CREATE MATERIALIZED VIEW` του 003 με τη νέα στήλη, και ξανά
      το `add_continuous_aggregate_policy`.
-   - `008_samples_1m_fuel.plain.sql` με κεφαλίδα `-- mtf: requires !timescaledb`: `DROP VIEW samples_1m;` και
+   - `101_samples_1m_fuel.plain.sql` με κεφαλίδα `-- mtf: requires !timescaledb`: `DROP VIEW samples_1m;` και
      ξανά το view του `003_samples_1m.plain.sql` με τη νέα στήλη.
 5. **Emulator:** πρόσθεσε τον αριθμό στο `SUPPORTED_MODE01` του `sim/elm327/emulator.py` (αλλιώς απαντά
    `NO DATA` και δεν τον δηλώνει στο `0100`), και το πεδίο στο `snapshot()` του `sim/elm327/driving_model.py`,

@@ -1,7 +1,8 @@
 # Όταν κάτι δεν δουλεύει
 
 Ξεκίνα πάντα από το `make doctor` στον server: ελέγχει όλο το σύστημα και για κάθε ❌ γράφει τι να κάνεις
-και ποια ενότητα εδώ το εξηγεί.
+και ποια ενότητα εδώ το εξηγεί. Τα ίδια φαίνονται και στην εφαρμογή, **Υγεία → Σύστημα** (μόνο ανάγνωση):
+ο server ανά 5 λεπτά, η τελευταία κατάσταση που έστειλε το Pi, και τα πρόσφατα σφάλματα.
 
 ```sh
 make doctor                       # server, θύρες, containers, πότε έστειλε το Pi, δίσκος, backup
@@ -54,6 +55,8 @@ tailscale ssh mtf@mikethefreak-pi mtf-node status    # μόνο το Pi, ανα�
 | το `make init` ή το `make card` γράφει «deploy.toml has problems» | Διόρθωσε όσα γράφει, στη θέση που λέει (π.χ. `car.wifi`), και ξανά. Δεν έχει αλλάξει τίποτα. |
 | το `make init` γράφει «deploy.toml changes these values» | Το `server/.env` είχε αλλάξει με το χέρι. Αν το `deploy.toml` είναι σωστό, απάντησε `y` και `make up`. |
 | το `make card` γράφει «exists already» | Η συσκευή υπάρχει ήδη στον server. Με `y` παίρνει νέο token και η παλιά κάρτα σταματά να στέλνει. |
+| στο Σύστημα: «Δεν υπάρχει ακόμα αναφορά» ή «σταμάτησε;» | Ο timer του `make doctor` δεν τρέχει. `make init` (απάντησε «ναι» στον timer), ή `systemctl status mtf-doctor.timer`. |
+| στο Σύστημα: «Αυτό το Pi δεν στέλνει κατάσταση» | Το Pi έχει έκδοση πριν την 0.5.0: `make deploy-node HOST=mikethefreak-pi`. |
 | το `make init` δεν βρίσκει IP | Το Tailscale δεν τρέχει στον server: `sudo tailscale up` και ξανά `make init`. |
 | μετά από επανεκκίνηση του server το stack δεν ανεβαίνει | Το Docker ξεκίνησε πριν από το Tailscale. Το `make init` προσφέρει ένα drop-in που το διορθώνει: τρέξε το ξανά και απάντησε «ναι». |
 | ένα migration απέτυχε στη μέση | [CUSTOMIZE §7](CUSTOMIZE.md#7-συντήρηση-της-βάσης). |

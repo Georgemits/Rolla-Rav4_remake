@@ -58,3 +58,40 @@ export type Device = { name: string; sw: string | null; created_at: number; last
 
 /** GET/PUT /api/ui (D-024). */
 export type UiSettings = { accent: string };
+
+/** GET /api/system (D-027): read-only. Host checks come from `make doctor` on the server. */
+export type HostCheck = { level: 'ok' | 'warn' | 'fail'; name: string; detail: string; fix: string };
+export type NodeStatus = {
+	at: number;
+	sw?: string;
+	uptime_s?: number;
+	problems: string[];
+	obd?: { link?: string; mode?: string; adapter?: string };
+	buffer?: { depth?: number; waiting_for_clock?: number; dropped?: number };
+	upload?: { last_ok?: number | null; quarantined?: number };
+	clock_synced?: boolean;
+};
+export type SystemDevice = {
+	name: string;
+	sw: string | null;
+	last_seen: number | null;
+	status: NodeStatus | null;
+	status_at: number | null;
+};
+export type SystemEvent = {
+	at: number;
+	last_at: number;
+	source: string;
+	level: 'warning' | 'error';
+	message: string;
+	count: number;
+};
+export type SystemInfo = {
+	version: string;
+	now: number;
+	host: { at: number; version: string; checks: HostCheck[] } | null;
+	host_missing: string | null;
+	worker_last_pass: number | null;
+	devices: SystemDevice[];
+	events: SystemEvent[];
+};

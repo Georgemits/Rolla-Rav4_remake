@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mikethefreak.local/contract/node-status.schema.json",
+  "title": "NodeStatus",
+  "description": "Body of POST /ingest/status (ingest port only, same Bearer token as /ingest). The Pi's own view of its health, sent about once a minute and on every change of its problems. Shown read-only in Υγεία → Σύστημα. Unknown fields are allowed and dropped, so a newer Pi can talk to an older server; a server without this route answers 404 and the Pi just sends less often.",
+  "type": "object",
+  "required": ["device", "at", "problems"],
+  "properties": {
+    "device":   {"type": "string", "minLength": 1, "maxLength": 64},
+    "sw":       {"type": "string", "maxLength": 32},
+    "boot_id":  {"type": "string", "maxLength": 64},
+    "at":       {"type": "integer", "minimum": 0, "description": "epoch ms of the report (Pi clock)"},
+    "uptime_s": {"type": "integer", "minimum": 0},
+    "problems": {"type": "array", "maxItems": 10, "items": {"type": "string", "maxLength": 200},
+                 "description": "what `mtf-node status` lists under ATTENTION; empty = OK"},
+    "obd": {
+      "type": "object",
+      "properties": {
+        "link":    {"type": "string", "maxLength": 32},
+        "mode":    {"type": "string", "maxLength": 16},
+        "adapter": {"type": "string", "maxLength": 64}
+      }
+    },
+    "buffer": {
+      "type": "object",
+      "properties": {
+        "depth":             {"type": "integer", "minimum": 0},
+        "waiting_for_clock": {"type": "integer", "minimum": 0},
+        "dropped":           {"type": "integer", "minimum": 0}
+      }
+    },
+    "upload": {
+      "type": "object",
+      "properties": {
+        "last_ok":     {"type": ["integer", "null"], "minimum": 0},
+        "quarantined": {"type": "integer", "minimum": 0}
+      }
+    },
+    "clock_synced": {"type": "boolean"}
+  }
+}
