@@ -11,6 +11,10 @@
   Αναβάθμιση: `make update` (νέο migration 006, προσθέτει μόνο έναν πίνακα). Το Pi δεν αλλάζει: ένα Pi με 0.2.0
   συνεχίζει να δουλεύει χωρίς `make deploy-node`.
 
+### Διορθώσεις
+- Το image του Pi χτίζεται πλέον στο GitHub και επισυνάπτεται στο release (πρώτη έκδοση με έτοιμο image).
+- Το `make init` δεν αποτυγχάνει πλέον τυχαία με «image … not found in compose config».
+
 ### Τεκμηρίωση
 - Νέο README με εικόνες όλων των οθονών και διάγραμμα του συστήματος.
 - Λίστα αγορών στο QUICKSTART, και ένα [TROUBLESHOOTING](docs/TROUBLESHOOTING.md) με όλες τις λύσεις σε ένα σημείο.
