@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e0b14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>mikethefreak telemetry · mockup</title>
+<meta name="claude:search" content="mikethefreak telemetry: mobile web app mockup for live car telemetry from an OBD-II adapter. Dark dashboard with RPM and speed gauges, engine metric cards with sparklines, a trip list with charts, vehicle health checks and settings forms. Runs on simulated data as a UI blueprint for a PWA.">
+
+<!--
+  Corolla Telemetry – UI blueprint (mockup)
+  ------------------------------------------------------------
+  Single-file mockup of the PWA described in the implementation plan.
+  Everything runs on MOCK DATA (see `simulate()` below).
+
+  Wiring to the real backend (api service, see plan → "API"):
+    Live      : new EventSource('/api/live')            → onSample(sample)
+    Trips     : fetch('/api/trips')                      → renderTrips(list)
+    Trip view : fetch('/api/trips/{id}/samples?fields=rpm,kph&resolution=raw')
+                fetch('/api/trips/{id}/evaluation')
+    Health    : fetch('/api/vehicle/health')             → renderHealth(obj)
+    Settings  : PUT  '/api/rules'                        (thresholds)
+  For the real PWA: add manifest.webmanifest + service worker
+  (vite-plugin-pwa / @vite-pwa/sveltekit), serve over Tailscale Serve (HTTPS).
+-->
+<style>
+  :root{
+    --bg:#0e0b14; --panel:#17131f; --panel2:#1f1a2a; --line:#2e2640;
+    --text:#e6edf3; --muted:#8b98a7; --accent:#b07cff; --ok:#3fb950; --warn:#e3b341; --crit:#f85149;
+    --radius:14px; --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+  body{min-height:100vh;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+  .wrap{max-width:560px;margin:0 auto;padding:0 16px}
+  header{position:sticky;top:0;z-index:5;background:rgba(14,11,20,.92);backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 0 10px}
+  header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .car{font-weight:650;font-size:17px;letter-spacing:.2px}
+  .car small{display:block;color:var(--muted);font-weight:400;font-size:12px;margin-top:2px}
+  .pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:5px 10px;border-radius:999px;
+    border:1px solid var(--line);background:var(--panel);white-space:nowrap}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+  .live .dot{background:var(--ok);box-shadow:0 0 0 0 rgba(63,185,80,.6);animation:pulse 1.6s infinite}
+  .stale .dot{background:var(--warn)}
+  @keyframes pulse{70%{box-shadow:0 0 0 7px rgba(63,185,80,0)}100%{box-shadow:0 0 0 0 rgba(63,185,80,0)}}
+  @media (prefers-reduced-motion: reduce){.live .dot{animation:none}}
+  h2{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin:22px 0 10px}
+  .view{display:none;padding-top:8px}
+  .view.active{display:block}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .metric .label{font-size:12px;color:var(--muted)}
+  .metric .val{font-family:var(--mono);font-size:26px;font-weight:600;margin-top:4px;font-variant-numeric:tabular-nums}
+  .metric .val small{font-size:13px;color:var(--muted);font-weight:400;margin-left:3px}
+  .metric canvas{width:100%;height:34px;display:block;margin-top:8px}
+  .metric.warn{border-color:rgba(227,179,65,.6)}
+  .metric.crit{border-color:rgba(248,81,73,.7)}
+  /* hero gauge */
+  .hero{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .gauge{padding:4px}
+  .gchart{width:100%;height:190px}
+  .tripbar{display:flex;justify-content:space-between;gap:8px;margin-top:10px;padding:10px 14px;font-size:12px;color:var(--muted)}
+  .tripbar b{color:var(--text);font-family:var(--mono);font-weight:500}
+  .banner{margin-top:12px;font-size:13px;color:var(--muted);display:flex;gap:8px;align-items:flex-start}
+  .banner.warn{color:var(--warn)}
+  /* lists */
+  .list{display:flex;flex-direction:column;gap:8px}
+  .row{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);
+    border-radius:var(--radius);padding:12px 14px;cursor:pointer;color:inherit;text-align:left;width:100%;font:inherit}
+  .row:hover{border-color:#3a4552}
+  .row .main{flex:1;min-width:0}
+  .row .title{font-weight:600;font-size:15px}
+  .row .sub{font-size:12px;color:var(--muted);margin-top:3px;font-family:var(--mono)}
+  .badge{font-size:11px;padding:3px 8px;border-radius:999px;font-weight:600;white-space:nowrap}
+  .b-ok{background:rgba(63,185,80,.15);color:var(--ok)}
+  .b-warn{background:rgba(227,179,65,.15);color:var(--warn)}
+  .b-crit{background:rgba(248,81,73,.15);color:var(--crit)}
+  .chev{color:var(--muted)}
+  /* trip detail */
+  .back{background:none;border:none;color:var(--accent);font:inherit;padding:8px 0;cursor:pointer}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+  .stat{background:var(--panel2);border-radius:10px;padding:10px}
+  .stat .k{font-size:11px;color:var(--muted)}
+  .stat .v{font-family:var(--mono);font-size:17px;margin-top:3px}
+  .chart svg{width:100%;height:auto;display:block}
+  .legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:6px}
+  .legend i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+  /* health */
+  .check{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
+  .check:last-child{border-bottom:none}
+  .check .sd{width:10px;height:10px;border-radius:50%;margin-top:5px;flex:none}
+  .check .n{font-weight:600;font-size:14px}
+  .check .d{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.5}
+  .check .v{margin-left:auto;font-family:var(--mono);font-size:14px;white-space:nowrap}
+  .bars{display:flex;align-items:flex-end;gap:6px;height:70px;margin-top:10px}
+  .bars div{flex:1;background:var(--accent);opacity:.75;border-radius:4px 4px 0 0;position:relative}
+  .bars div.neg{background:var(--warn)}
+  .barlabels{display:flex;gap:6px;font-size:10px;color:var(--muted);margin-top:4px}
+  .barlabels span{flex:1;text-align:center}
+  /* forms */
+  label.f{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}
+  .f-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  input{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:10px;
+    padding:11px 12px;font:inherit;font-family:var(--mono);font-size:15px}
+  input:focus{outline:2px solid var(--accent);outline-offset:1px}
+  input.bad{border-color:var(--crit)}
+  .err{color:var(--crit);font-size:12px;margin-top:6px;min-height:0}
+  .btn{margin-top:14px;width:100%;background:var(--accent);color:#1a0b2e;border:none;border-radius:12px;
+    padding:13px;font:inherit;font-weight:650;cursor:pointer}
+  .btn.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+  .hint{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.5}
+  .toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);
+    background:var(--panel2);border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;
+    transition:.25s;pointer-events:none;z-index:20}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  /* bottom nav */
+  nav{position:fixed;left:0;right:0;bottom:0;background:rgba(23,19,31,.96);backdrop-filter:blur(8px);
+    border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:10}
+  nav .wrap{display:grid;grid-template-columns:repeat(4,1fr)}
+  nav button{background:none;border:none;color:var(--muted);font:inherit;font-size:11px;padding:9px 0 10px;cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;gap:4px}
+  nav button svg{width:22px;height:22px}
+  nav button[aria-current="page"]{color:var(--accent)}
+  .tag{color:var(--accent)}
+  .mock{font-size:11px;color:var(--muted);text-align:center;margin:26px 0 8px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="car">mikethefreak<span class="tag">'s</span> Corolla<small id="tripLine">1.4 VVT-i · διαδρομή #128</small></div>
+    <span class="pill live" id="statusPill" role="status"><span class="dot"></span><span id="statusText">Live · μόλις τώρα</span></span>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ============ LIVE ============ -->
+  <section class="view active" id="view-live" aria-label="Live">
+    <div class="hero">
+      <div class="card gauge"><div class="gchart" id="rpmGauge" role="img" aria-label="Στροφές κινητήρα"></div></div>
+      <div class="card gauge"><div class="gchart" id="kphGauge" role="img" aria-label="Ταχύτητα"></div></div>
+    </div>
+    <div class="tripbar card">
+      <span>Διάρκεια <b id="durVal">0:00</b></span>
+      <span>Απόσταση <b id="kmVal">0.0 km</b></span>
+    </div>
+
+    <h2>Κινητήρας</h2>
+    <div class="grid" id="metrics"></div>
+
+    <div class="banner" id="liveBanner">Δεδομένα κάθε ~2 s από K-line (ISO 9141-2).</div>
+  </section>
+
+  <!-- ============ TRIPS ============ -->
+  <section class="view" id="view-trips" aria-label="Διαδρομές">
+    <div id="tripsList">
+      <h2>Πρόσφατες διαδρομές</h2>
+      <div class="list" id="tripRows"></div>
+    </div>
+    <div id="tripDetail" hidden>
+      <button class="back" id="backBtn">‹ Διαδρομές</button>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+          <div><div style="font-weight:650;font-size:17px" id="tdTitle"></div><div class="sub" style="color:var(--muted);font-size:12px;margin-top:3px" id="tdSub"></div></div>
+          <span class="badge" id="tdBadge"></span>
+        </div>
+        <div class="stats" id="tdStats"></div>
+      </div>
+      <h2>Ταχύτητα και στροφές</h2>
+      <div class="card chart"><svg id="tdChart" viewBox="0 0 340 170" role="img" aria-label="Ταχύτητα και στροφές στη διάρκεια της διαδρομής"></svg>
+        <div class="legend"><span><i style="background:#b07cff"></i>km/h</span><span><i style="background:#e3b341"></i>στροφές ÷ 50</span></div>
+      </div>
+      <h2>Αξιολόγηση</h2>
+      <div class="card" id="tdEval"></div>
+    </div>
+  </section>
+
+  <!-- ============ HEALTH ============ -->
+  <section class="view" id="view-health" aria-label="Υγεία">
+    <h2>Έλεγχοι τελευταίας διαδρομής</h2>
+    <div class="card" id="checks"></div>
+
+    <h2>Κωδικοί βλάβης (DTC)</h2>
+    <div class="card" id="dtc"></div>
+
+    <h2>Long-term fuel trim ανά εβδομάδα</h2>
+    <div class="card">
+      <div class="bars" id="ltftBars"></div>
+      <div class="barlabels" id="ltftLabels"></div>
+      <div class="hint">Μέσο LTFT στο ρελαντί. Σταθερά πάνω από +10% συνήθως σημαίνει διαρροή αέρα.</div>
+    </div>
+  </section>
+
+  <!-- ============ SETTINGS ============ -->
+  <section class="view" id="view-settings" aria-label="Ρυθμίσεις">
+    <h2>Όρια ειδοποιήσεων</h2>
+    <form class="card" id="rulesForm" novalidate>
+      <div class="f-row">
+        <div><label class="f" for="rCoolant">Ψυκτικό, warning (°C)</label><input id="rCoolant" inputmode="decimal" value="105"></div>
+        <div><label class="f" for="rTrim">Fuel trim, warning (±%)</label><input id="rTrim" inputmode="decimal" value="15"></div>
+      </div>
+      <div class="f-row">
+        <div><label class="f" for="rVmin">Φόρτιση min (V)</label><input id="rVmin" inputmode="decimal" value="13.5"></div>
+        <div><label class="f" for="rVmax">Φόρτιση max (V)</label><input id="rVmax" inputmode="decimal" value="14.7"></div>
+      </div>
+      <div class="err" id="rulesErr" role="alert"></div>
+      <button class="btn" type="submit">Αποθήκευση ορίων</button>
+    </form>
+
+    <h2>Γέμισμα καυσίμου</h2>
+    <form class="card" id="fuelForm" novalidate>
+      <div class="f-row">
+        <div><label class="f" for="fLit">Λίτρα</label><input id="fLit" inputmode="decimal" placeholder="π.χ. 38.5"></div>
+        <div><label class="f" for="fKm">Χιλιόμετρα (οδόμετρο)</label><input id="fKm" inputmode="numeric" placeholder="π.χ. 214830"></div>
+      </div>
+      <div class="err" id="fuelErr" role="alert"></div>
+      <button class="btn ghost" type="submit">Καταχώρηση</button>
+      <div class="hint">Χρησιμοποιείται για βαθμονόμηση της εκτίμησης κατανάλωσης.</div>
+    </form>
+
+    <h2>Συσκευή</h2>
+    <div class="card">
+      <div class="check"><div class="main" style="flex:1"><div class="n">mikethefreak-esp32</div><div class="d">Firmware 0.3.1 · token •••• 7f2a</div></div><span class="badge b-ok">συνδεδεμένη</span></div>
+      <div class="check"><div class="main" style="flex:1"><div class="n">Ingest endpoint</div><div class="d" style="font-family:var(--mono)">https://corolla-ingest.&lt;tailnet&gt;.ts.net/ingest</div></div></div>
+    </div>
+  </section>
+
+  <p class="mock">mikethefreak telemetry · mockup με προσομοιωμένα δεδομένα</p>
+</main>
+
+<nav aria-label="Κύρια πλοήγηση">
+  <div class="wrap">
+    <button data-view="live" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 16a8 8 0 1 1 16 0"/><path d="M12 16l4-5"/></svg>Live</button>
+    <button data-view="trips"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6a4 4 0 0 0 0-8h-4a4 4 0 0 1 0-8h6"/></svg>Διαδρομές</button>
+    <button data-view="health"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg>Υγεία</button>
+    <button data-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg>Ρυθμίσεις</button>
+  </div>
+</nav>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js"></script>
+<script>
+/* ---------------- helpers ---------------- */
+const $ = id => document.getElementById(id);
+const fmt = (v, d = 0) => Number(v).toFixed(d);
+function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2200); }
+
+/* ---------------- navigation ---------------- */
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('nav button').forEach(x => x.removeAttribute('aria-current'));
+  b.setAttribute('aria-current', 'page');
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  $('view-' + b.dataset.view).classList.add('active');
+  window.scrollTo({top: 0});
+}));
+
+/* ---------------- gauges (Apache ECharts, type: 'gauge') ----------------
+   Ready-made gauge component: ticks, labels, needle, red zone, value animation.
+   In the SvelteKit app: `npm i echarts`, wrap this in RpmGauge.svelte / SpeedGauge.svelte.
+-------------------------------------------------------------------------- */
+const REDLINE = 6.2; // x1000 rpm, 4ZZ-FE red zone start (adjust to the tachometer)
+function gaugeOption({max, split, zones, unit, fmt}){
+  return {
+    animationDurationUpdate: 600,
+    series: [{
+      type: 'gauge', min: 0, max, splitNumber: split, startAngle: 215, endAngle: -35, radius: '96%', center: ['50%', '56%'],
+      axisLine: {lineStyle: {width: 10, color: zones}},
+      progress: {show: true, width: 10, itemStyle: {color: '#b07cff'}},
+      pointer: {length: '62%', width: 4, itemStyle: {color: '#e6edf3'}},
+      anchor: {show: true, size: 12, itemStyle: {color: '#17131f', borderColor: '#e6edf3', borderWidth: 2}},
+      axisTick: {distance: -10, length: 4, splitNumber: 4, lineStyle: {color: '#5b6672', width: 1}},
+      splitLine: {distance: -10, length: 10, lineStyle: {color: '#8b98a7', width: 2}},
+      axisLabel: {distance: 14, color: '#8b98a7', fontSize: 10},
+      title: {offsetCenter: [0, '78%'], color: '#8b98a7', fontSize: 11},
+      detail: {valueAnimation: true, offsetCenter: [0, '50%'], formatter: fmt, color: '#e6edf3',
+               fontSize: 22, fontWeight: 600, fontFamily: 'ui-monospace, Menlo, monospace'},
+      data: [{value: 0, name: unit}]
+    }]
+  };
+}
+const rpmChart = echarts.init($('rpmGauge'), null, {renderer: 'svg'});
+rpmChart.setOption(gaugeOption({max: 7, split: 7, unit: 'rpm',
+  zones: [[REDLINE / 7, '#2e2640'], [1, '#f85149']], fmt: v => Math.round(v * 1000)}));
+const kphChart = echarts.init($('kphGauge'), null, {renderer: 'svg'});
+kphChart.setOption(gaugeOption({max: 180, split: 6, unit: 'km/h',
+  zones: [[1, '#2e2640']], fmt: v => Math.round(v)}));
+
+/* ---------------- metric cards ---------------- */
+const METRICS = [
+  {key:'coolant_c',  label:'Ψυκτικό',          unit:'°C', d:0, warn:v => v > 105, crit:v => v > 112},
+  {key:'battery_v',  label:'Τάση',             unit:'V',  d:1, warn:v => v < 13.5 || v > 14.7},
+  {key:'throttle_pct',label:'Πεταλούδα',       unit:'%',  d:0},
+  {key:'load_pct',   label:'Φορτίο',           unit:'%',  d:0},
+  {key:'iat_c',      label:'Αέρας εισαγωγής',  unit:'°C', d:0},
+  {key:'map_kpa',    label:'MAP',              unit:'kPa',d:0},
+  {key:'stft_pct',   label:'STFT',             unit:'%',  d:1, warn:v => Math.abs(v) > 15},
+  {key:'ltft_pct',   label:'LTFT',             unit:'%',  d:1, warn:v => Math.abs(v) > 10},
+];
+const HIST = 60; // samples kept for sparklines (~2 min)
+const history = Object.fromEntries(METRICS.map(m => [m.key, []]));
+$('metrics').innerHTML = METRICS.map(m => `
+  <div class="card metric" id="m-${m.key}">
+    <div class="label">${m.label}</div>
+    <div class="val"><span id="v-${m.key}">–</span><small>${m.unit}</small></div>
+    <canvas id="c-${m.key}" aria-hidden="true"></canvas>
+  </div>`).join('');
+
+function spark(canvas, data, color){
+  const dpr = window.devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
+  if (!w) return;
+  canvas.width = w * dpr; canvas.height = h * dpr;
+  const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, w, h);
+  if (data.length < 2) return;
+  const min = Math.min(...data), max = Math.max(...data), span = (max - min) || 1;
+  ctx.beginPath();
+  data.forEach((v, i) => { const x = i / (HIST - 1) * w, y = h - 3 - (v - min) / span * (h - 6); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+  ctx.strokeStyle = color; ctx.lineWidth = 1.6; ctx.lineJoin = 'round'; ctx.stroke();
+}
+
+/* ---------------- live sample handler ----------------
+   Real backend: const es = new EventSource('/api/live'); es.onmessage = e => onSample(JSON.parse(e.data));
+-------------------------------------------------------- */
+let lastTs = Date.now(), tripStart = Date.now(), km = 0;
+function onSample(s){
+  lastTs = s.ts;
+  const hot = s.rpm / 1000 > REDLINE;
+  rpmChart.setOption({series: [{progress: {itemStyle: {color: hot ? '#f85149' : '#b07cff'}}, data: [{value: s.rpm / 1000, name: 'rpm'}]}]});
+  kphChart.setOption({series: [{data: [{value: s.kph, name: 'km/h'}]}]});
+  km += s.kph * (2 / 3600);
+  $('kmVal').textContent = fmt(km, 1) + ' km';
+  const sec = Math.floor((Date.now() - tripStart) / 1000);
+  $('durVal').textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+
+  let warnings = [];
+  METRICS.forEach(m => {
+    const v = s[m.key]; if (v == null) return;
+    const h = history[m.key]; h.push(v); if (h.length > HIST) h.shift();
+    $('v-' + m.key).textContent = fmt(v, m.d);
+    const card = $('m-' + m.key), crit = m.crit && m.crit(v), warn = !crit && m.warn && m.warn(v);
+    card.classList.toggle('crit', !!crit); card.classList.toggle('warn', !!warn);
+    if (crit || warn) warnings.push(m.label);
+    spark($('c-' + m.key), h, crit ? '#f85149' : warn ? '#e3b341' : '#b07cff');
+  });
+  const b = $('liveBanner');
+  b.classList.toggle('warn', warnings.length > 0);
+  b.textContent = warnings.length ? `Εκτός ορίων: ${warnings.join(', ')}` : 'Δεδομένα κάθε ~2 s από K-line (ISO 9141-2).';
+}
+
+/* connection status: 'live' < 6 s, 'stale' otherwise */
+setInterval(() => {
+  const age = Math.round((Date.now() - lastTs) / 1000), pill = $('statusPill');
+  const live = age < 6;
+  pill.className = 'pill ' + (live ? 'live' : 'stale');
+  $('statusText').textContent = live ? (age <= 1 ? 'Live · μόλις τώρα' : `Live · πριν ${age} s`) : `Offline · πριν ${age} s`;
+}, 1000);
+
+/* ---------------- mock data generator ---------------- */
+const sim = {kph:0, target:50, coolant:62, ltft:-2.1, t:0};
+function simulate(){
+  sim.t++;
+  if (sim.t % 12 === 0) sim.target = [0, 30, 50, 50, 70, 90, 40][Math.floor(Math.random() * 7)];
+  sim.kph += Math.max(-6, Math.min(5, (sim.target - sim.kph) * 0.35)) + (Math.random() - 0.5) * 2;
+  sim.kph = Math.max(0, sim.kph);
+  const gear = sim.kph < 15 ? 1 : sim.kph < 30 ? 2 : sim.kph < 50 ? 3 : sim.kph < 75 ? 4 : 5;
+  const rpm = sim.kph < 2 ? 760 + Math.random() * 40 : 900 + sim.kph * [0, 110, 62, 44, 34, 28][gear] + Math.random() * 120;
+  const throttle = Math.max(8, Math.min(95, (sim.target - sim.kph) * 2.2 + sim.kph * 0.25 + 10 + Math.random() * 4));
+  sim.coolant = Math.min(91 + Math.random(), sim.coolant + 0.9);
+  onSample({
+    ts: Date.now(), rpm, kph: sim.kph, coolant_c: sim.coolant,
+    battery_v: 14.05 + (Math.random() - 0.5) * 0.15, throttle_pct: throttle,
+    load_pct: Math.min(100, throttle * 0.9 + 12), iat_c: 24 + Math.random() * 2,
+    map_kpa: Math.min(100, 30 + throttle * 0.7), stft_pct: (Math.random() - 0.5) * 6, ltft_pct: sim.ltft
+  });
+}
+for (let i = 0; i < 45; i++) simulate();   // pre-fill sparklines with ~90 s of mock history
+setInterval(simulate, 2000);
+
+/* ---------------- trips ----------------
+   Real backend: fetch('/api/trips').then(r => r.json()).then(renderTrips)
+----------------------------------------- */
+const TRIPS = [
+  {id:128, date:'Πέμ 10 Δεκ, 18:42', min:24, km:14.2, avg:35, max:88, lkm:7.4, status:'ok',   note:'Όλοι οι έλεγχοι εντός ορίων'},
+  {id:127, date:'Πέμ 10 Δεκ, 08:15', min:19, km:11.8, avg:37, max:76, lkm:7.9, status:'warn', note:'Ζέσταμα 11 λεπτά (baseline 7)'},
+  {id:126, date:'Τετ 9 Δεκ, 19:03',  min:41, km:38.5, avg:56, max:112,lkm:6.6, status:'ok',   note:'Όλοι οι έλεγχοι εντός ορίων'},
+  {id:125, date:'Τετ 9 Δεκ, 08:20',  min:18, km:11.6, avg:39, max:71, lkm:8.1, status:'ok',   note:'Όλοι οι έλεγχοι εντός ορίων'},
+  {id:124, date:'Τρί 8 Δεκ, 21:10',  min:9,  km:4.1,  avg:27, max:52, lkm:9.3, status:'ok',   note:'Σύντομη διαδρομή, κινητήρας δεν ζεστάθηκε'},
+];
+const BADGE = {ok:['b-ok','OK'], warn:['b-warn','Προσοχή'], crit:['b-crit','Κρίσιμο']};
+$('tripRows').innerHTML = TRIPS.map(t => `
+  <button class="row" data-trip="${t.id}">
+    <div class="main"><div class="title">${t.date}</div><div class="sub">${t.km} km · ${t.min}′ · ${t.lkm} l/100km</div></div>
+    <span class="badge ${BADGE[t.status][0]}">${BADGE[t.status][1]}</span><span class="chev">›</span>
+  </button>`).join('');
+document.querySelectorAll('[data-trip]').forEach(b => b.addEventListener('click', () => openTrip(+b.dataset.trip)));
+$('backBtn').addEventListener('click', () => { $('tripDetail').hidden = true; $('tripsList').hidden = false; });
+
+function openTrip(id){
+  const t = TRIPS.find(x => x.id === id);
+  $('tripsList').hidden = true; $('tripDetail').hidden = false; window.scrollTo({top: 0});
+  $('tdTitle').textContent = `Διαδρομή #${t.id}`;
+  $('tdSub').textContent = t.date;
+  $('tdBadge').className = 'badge ' + BADGE[t.status][0]; $('tdBadge').textContent = BADGE[t.status][1];
+  $('tdStats').innerHTML = [['Απόσταση', t.km + ' km'], ['Διάρκεια', t.min + '′'], ['Κατανάλωση', t.lkm + ' l'],
+    ['Μέση', t.avg + ' km/h'], ['Μέγιστη', t.max + ' km/h'], ['Ρελαντί', Math.round(t.min * 0.18) + '′']]
+    .map(([k, v]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
+  drawTripChart(t);
+  const rows = [
+    ['ok', 'Θερμοκρασία λειτουργίας', 'Σταθερή στους 89–92 °C', '91 °C'],
+    [t.status === 'warn' ? 'warn' : 'ok', 'Χρόνος ζεστάματος', t.status === 'warn' ? 'Πάνω από το baseline για αυτή τη θερμοκρασία' : 'Στο baseline', t.status === 'warn' ? '11′' : '7′'],
+    ['ok', 'Fuel trims (ρελαντί)', 'STFT + LTFT εντός ±10%', '−1.8%'],
+    ['ok', 'Φόρτιση', 'Δυναμός εντός 13.5–14.7 V', '14.1 V'],
+  ];
+  $('tdEval').innerHTML = rows.map(([s, n, d, v]) => `
+    <div class="check"><span class="sd" style="background:var(--${s})"></span><div><div class="n">${n}</div><div class="d">${d}</div></div><div class="v">${v}</div></div>`).join('');
+}
+
+function drawTripChart(t){
+  // Real backend: fetch(`/api/trips/${t.id}/samples?fields=rpm,kph&resolution=raw`)
+  const N = 120, W = 340, H = 150, pad = 4; let kph = 0, pts = [];
+  for (let i = 0; i < N; i++){
+    const tgt = t.avg * (1 + Math.sin(i / 9 + t.id) * 0.6);
+    kph = Math.max(0, kph + (tgt - kph) * 0.3 + (Math.random() - 0.5) * 6);
+    if (i < 3 || i > N - 4) kph *= 0.5;
+    pts.push({kph: Math.min(kph, t.max), rpm: kph < 2 ? 780 : 900 + kph * 38 + Math.random() * 200});
+  }
+  const ymax = Math.max(t.max, 140), x = i => pad + i / (N - 1) * (W - 2 * pad), y = v => H - pad - v / ymax * (H - 2 * pad);
+  const line = (k, f) => pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(f(p[k])).toFixed(1)}`).join('');
+  let grid = '';
+  [0, 40, 80, 120].forEach(v => grid += `<line x1="0" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="#2a333e"/><text x="${W - 2}" y="${y(v) - 3}" fill="#8b98a7" font-size="9" text-anchor="end">${v}</text>`);
+  $('tdChart').innerHTML = grid +
+    `<path d="${line('rpm', v => v / 50)}" fill="none" stroke="#e3b341" stroke-width="1.3" opacity=".85"/>` +
+    `<path d="${line('kph', v => v)}" fill="none" stroke="#b07cff" stroke-width="1.8"/>` +
+    `<text x="4" y="166" fill="#8b98a7" font-size="9">0′</text><text x="${W - 4}" y="166" fill="#8b98a7" font-size="9" text-anchor="end">${t.min}′</text>`;
+}
+
+/* ---------------- health ----------------
+   Real backend: fetch('/api/vehicle/health').then(r => r.json()).then(renderHealth)
+------------------------------------------- */
+const CHECKS = [
+  ['ok',   'Θερμοστάτης',        'Ζέσταμα στο baseline τις 4 από τις 5 τελευταίες διαδρομές', '7′'],
+  ['warn', 'Ζέσταμα (πρωί)',     'Μία πρωινή διαδρομή 4′ πάνω από το baseline. Παρακολούθηση.', '11′'],
+  ['ok',   'Fuel trims',         'LTFT σταθερό, χωρίς ένδειξη διαρροής αέρα', '−2.1%'],
+  ['ok',   'Ρελαντί',            'Μέσο 780 rpm, διακύμανση ±25', '780'],
+  ['ok',   'Μπαταρία / δυναμός', 'Μίζα στα 10.4 V, φόρτιση 14.1 V', '14.1 V'],
+  ['ok',   'Αισθητήρες',         'Καμία κολλημένη ή εκτός εύρους τιμή', '—'],
+];
+$('checks').innerHTML = CHECKS.map(([s, n, d, v]) => `
+  <div class="check"><span class="sd" style="background:var(--${s})"></span><div><div class="n">${n}</div><div class="d">${d}</div></div><div class="v">${v}</div></div>`).join('');
+$('dtc').innerHTML = `<div class="check"><span class="sd" style="background:var(--ok)"></span><div><div class="n">Κανένας ενεργός κωδικός</div><div class="d">Τελευταίος έλεγχος: σήμερα 18:42 · λαμπάκι βλάβης σβηστό</div></div></div>`;
+const LTFT = [-1.2, -1.8, -2.4, -1.6, -2.0, -2.3, -2.1, -1.9];
+$('ltftBars').innerHTML = LTFT.map(v => `<div class="${v < 0 ? 'neg' : ''}" style="height:${Math.abs(v) / 12 * 100}%" title="${v}%"></div>`).join('');
+$('ltftLabels').innerHTML = LTFT.map((v, i) => `<span>${i === LTFT.length - 1 ? 'τώρα' : '−' + (LTFT.length - 1 - i) + 'εβ'}</span>`).join('');
+
+/* ---------------- settings forms (with validation) ---------------- */
+function num(id){ const el = $(id), v = parseFloat(String(el.value).replace(',', '.')); return {el, v, ok: Number.isFinite(v)}; }
+function clearErr(form, errId){ form.querySelectorAll('input').forEach(i => i.addEventListener('input', () => { i.classList.remove('bad'); $(errId).textContent = ''; })); }
+clearErr($('rulesForm'), 'rulesErr'); clearErr($('fuelForm'), 'fuelErr');
+
+$('rulesForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const c = num('rCoolant'), t = num('rTrim'), lo = num('rVmin'), hi = num('rVmax');
+  let err = '';
+  [c, t, lo, hi].forEach(f => f.el.classList.toggle('bad', !f.ok));
+  if (![c, t, lo, hi].every(f => f.ok)) err = 'Συμπλήρωσε όλα τα πεδία με αριθμούς.';
+  else if (c.v < 90 || c.v > 125) { err = 'Το όριο ψυκτικού πρέπει να είναι 90–125 °C.'; c.el.classList.add('bad'); }
+  else if (t.v <= 0 || t.v > 30) { err = 'Το όριο fuel trim πρέπει να είναι 1–30%.'; t.el.classList.add('bad'); }
+  else if (lo.v >= hi.v) { err = 'Το min τάσης πρέπει να είναι μικρότερο από το max.'; lo.el.classList.add('bad'); hi.el.classList.add('bad'); }
+  $('rulesErr').textContent = err;
+  if (err) return;
+  // Real backend: fetch('/api/rules', {method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({...})})
+  toast('Τα όρια αποθηκεύτηκαν');
+});
+
+$('fuelForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const l = num('fLit'), k = num('fKm');
+  let err = '';
+  [l, k].forEach(f => f.el.classList.toggle('bad', !f.ok));
+  if (!l.ok || !k.ok) err = 'Συμπλήρωσε λίτρα και χιλιόμετρα.';
+  else if (l.v <= 0 || l.v > 60) { err = 'Τα λίτρα πρέπει να είναι 0–60 (ρεζερβουάρ ~50 l).'; l.el.classList.add('bad'); }
+  else if (k.v < 1000) { err = 'Βάλε την ένδειξη του οδόμετρου σε km.'; k.el.classList.add('bad'); }
+  $('fuelErr').textContent = err;
+  if (err) return;
+  e.target.reset();
+  toast('Το γέμισμα καταχωρήθηκε');
+});
+
+window.addEventListener('resize', () => {
+  rpmChart.resize(); kphChart.resize();
+  METRICS.forEach(m => spark($('c-' + m.key), history[m.key], '#b07cff'));
+});
+</script>
+</body>
+</html>

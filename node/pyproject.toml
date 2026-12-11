@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=61"]  # Bookworm: python3-setuptools 66
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mtf-node"
+dynamic = ["version"]
+description = "mikethefreak telemetry: in-car sampling node (Raspberry Pi)"
+requires-python = ">=3.11"
+dependencies = []  # standard library only; BlueZ/bluetoothctl/chrony come from the OS
+
+[project.scripts]
+mtf-node = "mtf_node.cli:main"
+
+[tool.setuptools]
+packages = ["mtf_node", "mtf_node.sources", "mtf_elm"]
+package-data = {mtf_node = ["VERSION"]}  # copied in by deploy-node / setup-pi
+
+[tool.setuptools.dynamic]
+version = {file = "mtf_node/VERSION"}  # copied in by deploy-node / setup-pi

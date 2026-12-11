@@ -1,0 +1,7 @@
+# Optional HTTPS mode (MTF_HTTPS=1): the UI site again, with a certificate from Caddy's own CA
+# (`tls internal`). Install the root certificate once on the iPhone (make https-ca, docs/CUSTOMIZE.md);
+# then the PWA runs in a secure context and its service worker works offline. /ingest is not served here.
+{$MTF_HTTPS_HOST}:8443 {
+	tls internal
+	import ui
+}

@@ -1,0 +1,12 @@
+# Repo-wide tool config (lint + tests). Packages have their own pyproject files.
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+extend-exclude = ["node_modules", "server/web", "dist"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "I"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+addopts = "-p no:cacheprovider"

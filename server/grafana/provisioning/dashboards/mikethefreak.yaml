@@ -1,0 +1,11 @@
+# Grafana profile: dashboards provisioned from files (read-only in the UI; edit the JSON in git).
+apiVersion: 1
+providers:
+  - name: mikethefreak
+    folder: mikethefreak
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    updateIntervalSeconds: 60
+    options:
+      path: /etc/grafana/provisioning/dashboards/json

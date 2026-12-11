@@ -1,0 +1,16 @@
+# Grafana profile (COMPOSE_PROFILES=grafana): the stack's database as a datasource.
+apiVersion: 1
+datasources:
+  - name: mikethefreak
+    uid: mikethefreak-db
+    type: grafana-postgresql-datasource
+    url: db:5432
+    user: mtf
+    isDefault: true
+    jsonData:
+      database: mtf
+      sslmode: disable
+      timescaledb: true
+      postgresVersion: 1600
+    secureJsonData:
+      password: $MTF_DB_PASSWORD

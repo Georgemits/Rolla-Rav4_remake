@@ -1,0 +1,162 @@
+# mikethefreak telemetry server stack. One project, all state in ${DATA_DIR}.
+# Every published port is bound ONLY to the host's Tailscale IPv4 (TS_BIND_IP), never 0.0.0.0:
+# Docker-published ports bypass ufw/iptables input rules. No Tailscale container.
+name: mikethefreak
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-app: &app
+  restart: unless-stopped
+  logging: *logging
+
+services:
+  db:
+    <<: *app
+    image: timescale/timescaledb:2.32.3-pg16
+    environment:
+      POSTGRES_USER: mtf
+      POSTGRES_DB: mtf
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD (make init)}
+      PGDATA: /var/lib/postgresql/data/pgdata
+      TIMESCALEDB_TELEMETRY: "off"
+      TS_TUNE_MEMORY: ${DB_MEMORY:-1GB}
+    volumes:
+      - ${DATA_DIR:?set DATA_DIR}/pgdata:/var/lib/postgresql/data
+    shm_size: 256m
+    stop_grace_period: 60s
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mtf -d mtf"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          memory: ${DB_MEMORY:-1GB}
+
+  api:
+    <<: *app
+    build:
+      context: ..
+      dockerfile: server/api/Dockerfile
+    image: mikethefreak/api:${MTF_VERSION:-local}
+    environment:
+      DATABASE_URL: postgresql://mtf:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/mtf
+      MTF_STATUS_INTERVAL_S: ${MTF_STATUS_INTERVAL_S:-5}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3).status != 200)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+  worker:
+    <<: *app
+    build:
+      context: ..
+      dockerfile: server/worker/Dockerfile
+    image: mikethefreak/worker:${MTF_VERSION:-local}
+    environment:
+      DATABASE_URL: postgresql://mtf:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/mtf
+      MTF_WORKER_INTERVAL_S: ${MTF_WORKER_INTERVAL_S:-15}
+      MTF_TRIP_GAP_S: ${MTF_TRIP_GAP_S:-300}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+      NTFY_URL: http://ntfy:80
+      NTFY_TOPIC: ${NTFY_TOPIC:-corolla}
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      # a worker pass completed within the last 2 minutes (heartbeat file written after each pass)
+      test: ["CMD", "python", "-c", "import os,sys,time; sys.exit(time.time() - os.path.getmtime('/tmp/mtf-worker.heartbeat') > 120)"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
+  web:
+    <<: *app
+    build:
+      context: ..
+      dockerfile: server/web/Dockerfile
+    image: mikethefreak/web:${MTF_VERSION:-local}
+    ports:
+      - "${TS_BIND_IP:?set TS_BIND_IP}:${UI_PORT:-8080}:8080"
+      - "${TS_BIND_IP:?set TS_BIND_IP}:${INGEST_PORT:-8081}:8081"
+    volumes:
+      - ${DATA_DIR:?set DATA_DIR}/caddy:/data
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+
+  ntfy:
+    <<: *app
+    image: binwiederhier/ntfy:v2.38.4
+    command: serve
+    environment:
+      NTFY_BASE_URL: http://${SERVER_HOST:-mike-server}:${NTFY_PORT:-8082}
+      NTFY_CACHE_FILE: /var/lib/ntfy/cache.db
+      NTFY_ATTACHMENT_CACHE_DIR: /var/lib/ntfy/attachments
+      NTFY_BEHIND_PROXY: "false"
+    ports:
+      - "${TS_BIND_IP:?set TS_BIND_IP}:${NTFY_PORT:-8082}:80"
+    volumes:
+      - ${DATA_DIR:?set DATA_DIR}/ntfy:/var/lib/ntfy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1:80/v1/health | grep -q true"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+
+  grafana:
+    <<: *app
+    profiles: ["grafana"]
+    image: grafana/grafana:13.3.3
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD (make init)}
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      MTF_DB_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    ports:
+      - "${TS_BIND_IP:?set TS_BIND_IP}:${GRAFANA_PORT:-3000}:3000"
+    volumes:
+      - ${DATA_DIR:?set DATA_DIR}/grafana:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 256M

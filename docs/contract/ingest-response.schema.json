@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mikethefreak.local/contract/ingest-response.schema.json",
+  "title": "IngestResponse",
+  "description": "200 response of POST /ingest. The node deletes buffered rows only after a 200.",
+  "type": "object",
+  "required": ["accepted", "duplicates"],
+  "additionalProperties": false,
+  "properties": {
+    "accepted":   {"type": "integer", "minimum": 0},
+    "duplicates": {"type": "integer", "minimum": 0}
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mikethefreak.local/contract/sample.schema.json",
+  "title": "Sample",
+  "description": "One telemetry sample from the node. ts is epoch milliseconds taken on the node at sample time. Every metric is optional or null.",
+  "type": "object",
+  "required": ["ts"],
+  "additionalProperties": false,
+  "properties": {
+    "ts":           {"type": "integer", "minimum": 0, "description": "epoch milliseconds (node time)"},
+    "rpm":          {"type": ["number", "null"], "minimum": 0, "maximum": 16383.75},
+    "kph":          {"type": ["number", "null"], "minimum": 0, "maximum": 255},
+    "coolant_c":    {"type": ["number", "null"], "minimum": -40, "maximum": 215},
+    "iat_c":        {"type": ["number", "null"], "minimum": -40, "maximum": 215},
+    "throttle_pct": {"type": ["number", "null"], "minimum": 0, "maximum": 100},
+    "load_pct":     {"type": ["number", "null"], "minimum": 0, "maximum": 100},
+    "map_kpa":      {"type": ["number", "null"], "minimum": 0, "maximum": 255},
+    "maf_gs":       {"type": ["number", "null"], "minimum": 0, "maximum": 655.35},
+    "stft_pct":     {"type": ["number", "null"], "minimum": -100, "maximum": 99.22},
+    "ltft_pct":     {"type": ["number", "null"], "minimum": -100, "maximum": 99.22},
+    "battery_v":    {"type": ["number", "null"], "minimum": 0, "maximum": 30},
+    "engine_run_s": {"type": ["integer", "null"], "minimum": 0, "maximum": 65535},
+    "lat":          {"type": ["number", "null"], "minimum": -90, "maximum": 90},
+    "lon":          {"type": ["number", "null"], "minimum": -180, "maximum": 180}
+  }
+}

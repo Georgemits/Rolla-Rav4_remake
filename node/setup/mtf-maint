@@ -1,0 +1,64 @@
+#!/bin/bash
+# mtf-maint: switch the Pi's root filesystem between read-only (overlay, normal) and writable
+# (maintenance). Both directions take effect after a reboot.
+#   mtf-maint status
+#   mtf-maint rw [--reason TEXT] [--reboot]   exit 0: already writable, 10: reboot needed
+#   mtf-maint ro [--reboot]                   exit 0: already read-only, 10: reboot needed
+#
+# The overlay is overlayroot's (initramfs), switched by ONE kernel argument in cmdline.txt:
+#   overlayroot=tmpfs:recurse=0
+# recurse=0 is essential: overlayroot's default (recurse=1) would also put a tmpfs over /data and
+# lose the buffer, Tailscale state and Wi-Fi profiles at every reboot. We do not use raspi-config's
+# do_overlayfs: it writes plain overlayroot=tmpfs and also makes /boot/firmware read-only, which
+# would stop mtf-firstboot from applying later edits of mikethefreak.toml (DECISIONS D-018).
+set -euo pipefail
+BOOT="${MTF_BOOT:-/boot/firmware}"
+CMDLINE="$BOOT/cmdline.txt"
+FLAG="${MTF_DATA:-/data}/mtf/maintenance"
+ARG="overlayroot=tmpfs:recurse=0"
+cmd="${1:-status}"; shift || true
+reason="manual"; reboot=0
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --reason) reason="$2"; shift 2;;
+    --reboot) reboot=1; shift;;
+    *) echo "unknown option $1" >&2; exit 2;;
+  esac
+done
+active() { [[ "$(findmnt -n -o FSTYPE /)" == "overlay" ]]; }
+configured() { grep -qw "overlayroot=[^ ]*" "$CMDLINE"; }
+
+set_arg() {  # $1: on|off — rewrite cmdline.txt (one line) atomically, keeping every other argument
+  local line new
+  line="$(head -n1 "$CMDLINE")"
+  new="$(echo "$line" | tr ' ' '\n' | grep -v '^overlayroot=' | grep -v '^$' | tr '\n' ' ' | sed 's/ $//')"
+  [[ "$1" == on ]] && new="$new $ARG"
+  printf '%s\n' "$new" > "$CMDLINE.mtf-tmp"
+  sync "$CMDLINE.mtf-tmp" 2>/dev/null || true
+  mv "$CMDLINE.mtf-tmp" "$CMDLINE"
+  sync
+}
+
+finish() {  # $1: 0 or 10
+  if [[ "$1" == 10 && "$reboot" == 1 ]]; then echo "rebooting"; systemctl reboot; fi
+  exit "$1"
+}
+
+case "$cmd" in
+  status)
+    if active; then echo "read-only (overlay)"; else echo "writable (maintenance)"; fi
+    if configured; then echo "after reboot: read-only"; else echo "after reboot: writable"; fi
+    [[ -f "$FLAG" ]] && echo "maintenance flag: $(cat "$FLAG")"
+    exit 0;;
+  rw)
+    mkdir -p "$(dirname "$FLAG")"; echo "$reason" > "$FLAG"
+    if configured; then set_arg off; fi
+    if active; then echo "read-only now; writable after a reboot"; finish 10; fi
+    echo "writable"; finish 0;;
+  ro)
+    rm -f "$FLAG"
+    if ! grep -qw "$ARG" "$CMDLINE"; then set_arg on; fi
+    if active; then echo "read-only"; finish 0; fi
+    echo "read-only after a reboot"; finish 10;;
+  *) echo "usage: mtf-maint status|rw|ro" >&2; exit 2;;
+esac

@@ -1,0 +1,14 @@
+# Test overrides (S2–S6). Used as: -f compose.yaml -f compose.test.yaml with
+# DATA_DIR = a temp dir and TS_BIND_IP=127.0.0.1 (set by tests/e2e). Faster loops, nothing else changes.
+services:
+  api:
+    environment:
+      MTF_STATUS_INTERVAL_S: "1"
+      MTF_INGEST_RATE_PER_S: "100"
+      MTF_INGEST_RATE_BURST: "500"
+  worker:
+    environment:
+      MTF_WORKER_INTERVAL_S: "2"
+  db:
+    environment:
+      TS_TUNE_MEMORY: 512MB

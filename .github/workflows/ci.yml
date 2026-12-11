@@ -1,0 +1,78 @@
+# CI for mikethefreak telemetry: test scenarios S0–S7 (see docs/TESTING.md).
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    name: S0 unit + lint
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: make deps
+      - run: make lint
+      - run: make test
+      - name: node package builds with Bookworm's setuptools/wheel
+        run: node/scripts/check-bookworm-build.sh
+
+  e2e:
+    name: S1–S5 end to end (emulator + compose stack)
+    runs-on: ubuntu-24.04
+    needs: unit
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: make deps
+      - run: make e2e-server
+      - run: make e2e-node e2e e2e-outage e2e-clock
+
+  ui:
+    name: S6 UI (Playwright)
+    runs-on: ubuntu-24.04
+    needs: unit
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.24.0"
+          cache: npm
+          cache-dependency-path: server/web/package-lock.json
+      - run: make deps
+      - run: python -m playwright install --with-deps chromium
+      - run: make test-ui
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: screenshots
+          path: build/screenshots/
+
+  image:
+    name: S7 firstboot + image stage
+    runs-on: ubuntu-24.04
+    needs: unit
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: make deps
+      - run: make test-image

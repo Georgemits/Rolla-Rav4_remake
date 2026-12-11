@@ -1,0 +1,40 @@
+// Tailscale policy snippet for mikethefreak telemetry (grants syntax).
+// Paste into the admin console → Access controls, and merge with what is already there.
+//
+// WARNING: a new tailnet starts with an allow-all rule ({"src": ["*"], "dst": ["*"], "ip": ["*"]}).
+// While that rule exists, everything below is moot: the Pi could reach every port of the server and
+// any device could reach the Pi. Narrow or remove it.
+//
+// Replace "tag:server" with how the home server is identified (a tag, or its hostname under "hosts").
+{
+	"tagOwners": {
+		"tag:car":    ["autogroup:admin"],
+		"tag:server": ["autogroup:admin"],
+	},
+
+	"grants": [
+		// The Pi (tag:car) may only POST to the ingest port of the server.
+		{
+			"src": ["tag:car"],
+			"dst": ["tag:server"],
+			"ip":  ["tcp:8081"],
+		},
+		// Mike's own devices: the app (8080), ntfy (8082) and Grafana (3000).
+		// Optional HTTPS mode (MTF_HTTPS=1, docs/CUSTOMIZE.md): add "tcp:8443" (HTTPS_PORT) here.
+		{
+			"src": ["autogroup:member"],
+			"dst": ["tag:server"],
+			"ip":  ["tcp:8080", "tcp:8082", "tcp:3000"],
+		},
+	],
+
+	// Tailscale SSH from Mike's devices to the Pi (mtf-node status, make deploy-node).
+	"ssh": [
+		{
+			"action": "check",
+			"src":    ["autogroup:member"],
+			"dst":    ["tag:car"],
+			"users":  ["root", "autogroup:nonroot", "pi"],
+		},
+	],
+}

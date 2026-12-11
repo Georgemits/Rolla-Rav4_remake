@@ -1,0 +1,11 @@
+# Optional HTTPS mode (off by default). Enabled by MTF_HTTPS=1 in .env (server/scripts/lib.sh adds
+# this file). Caddy serves the UI site a second time on HTTPS_PORT with a certificate from its own CA
+# (`tls internal`, the CA lives in ${DATA_DIR}/caddy). Bound to TS_BIND_IP like every other port.
+services:
+  web:
+    environment:
+      MTF_HTTPS_HOST: ${MTF_HTTPS_HOST:-${TS_BIND_IP:?set TS_BIND_IP}}
+    ports:
+      - "${TS_BIND_IP:?set TS_BIND_IP}:${HTTPS_PORT:-8443}:8443"
+    volumes:
+      - ./web/https.caddy:/etc/caddy/extra/https.caddy:ro

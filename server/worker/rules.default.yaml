@@ -1,0 +1,61 @@
+# Default rule parameters. Generic petrol starting points for the 4ZZ-FE; each rule's params
+# can be overridden per key in the `rules` table (PUT /api/rules): the stored params are merged
+# over these. Temperatures in °C, trims in %, voltages in V.
+#
+# Every rule gives one of: ok | warning | critical | unknown (not enough data in this trip).
+
+baseline:
+  trips: 20            # p5–p95 per metric over the previous N closed trips (the first N, then rolling)
+  min_trips: 3         # fewer previous trips: rules that compare with the baseline use their absolute defaults
+
+rules:
+  warmup_time:         # minutes from a cold start until coolant ≥ warm_c, vs. trips with a similar start IAT
+    warm_c: 80
+    cold_start_max_c: 50     # a start at a higher coolant temperature is not a cold start: unknown
+    warn_factor: 1.5         # warning > baseline × 1.5 (i.e. +50 %)
+    default_minutes: 15      # baseline until enough similar trips exist
+    similar_iat_c: 5
+
+  coolant_max:         # max coolant after warm-up
+    warm_c: 80
+    warn_c: 105
+    crit_c: 112
+
+  fuel_trim:           # mean STFT+LTFT at warm idle and at cruise; the worse of the two counts
+    warm_c: 80
+    idle_rpm_max: 1100
+    cruise_kph_min: 40
+    warn_pct: 15
+    crit_pct: 25
+    min_samples: 10
+
+  idle_stability:      # warm idle rpm: standard deviation, and mean vs. the baseline idle
+    warm_c: 80
+    idle_rpm_max: 1100
+    warn_std: 80
+    warn_mean_pct: 15
+    min_samples: 10
+
+  charging:            # battery voltage with the engine running (median)
+    running_rpm: 500
+    min_v: 13.5
+    max_v: 14.7
+    min_samples: 10
+
+  sensor_stuck:        # a metric constant for a whole driving trip, or outside its physical range
+    metrics: [rpm, kph, map_kpa, load_pct, throttle_pct]
+    moving_kph: 20           # "constant" is only judged on trips that really drove
+    min_samples: 30
+    ranges:
+      rpm: [0, 8000]
+      kph: [0, 250]
+      coolant_c: [-40, 140]
+      iat_c: [-40, 90]
+      map_kpa: [10, 110]
+      load_pct: [0, 100]
+      throttle_pct: [0, 100]
+      stft_pct: [-30, 30]
+      ltft_pct: [-30, 30]
+      battery_v: [8, 16.5]
+
+  dtc_present: {}      # any active DTC at the end of the trip: critical

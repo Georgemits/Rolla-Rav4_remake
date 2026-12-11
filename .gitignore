@@ -1,0 +1,20 @@
+# secrets (never commit)
+.env
+server/.env
+config.toml
+!node/config.example.toml
+mikethefreak.toml
+!node/mikethefreak.toml.example
+*.key
+*.authkey
+tskey*
+# logs
+logs/
+# build output
+/dist/
+/build/
+node_modules/
+__pycache__/
+.venv/
+.pytest_cache/
+server/mikethefreak-ca.crt

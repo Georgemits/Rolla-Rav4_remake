@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mikethefreak.local/contract/ingest.schema.json",
+  "title": "IngestRequest",
+  "description": "Body of POST /ingest (ingest port only). Authorization: Bearer <device token>. At most 1000 samples and 512 KB per request. Not expressible here and enforced + tested in the api: the 512 KB body limit and rejecting ts more than 1 day in the future.",
+  "type": "object",
+  "required": ["device", "samples"],
+  "additionalProperties": false,
+  "properties": {
+    "device":      {"type": "string", "minLength": 1, "maxLength": 64},
+    "sw":          {"type": "string", "maxLength": 32},
+    "boot_id":     {"type": "string", "maxLength": 64},
+    "time_synced": {"type": "boolean", "default": true},
+    "samples":     {"type": "array", "maxItems": 1000, "items": {"$ref": "sample.schema.json"}},
+    "dtc":         {"type": "array", "maxItems": 64, "items": {"type": "string", "pattern": "^[PCBU][0-9A-F]{4}$"}}
+  }
+}

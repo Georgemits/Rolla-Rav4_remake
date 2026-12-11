@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mikethefreak.local/contract/status.schema.json",
+  "title": "LiveStatus",
+  "description": "SSE `status` event on GET /api/live, sent every 5 s.",
+  "type": "object",
+  "required": ["last_ts", "connected"],
+  "additionalProperties": false,
+  "properties": {
+    "last_ts":   {"type": ["integer", "null"]},
+    "connected": {"type": "boolean"}
+  }
+}

@@ -1,0 +1,55 @@
+# Builds the Raspberry Pi image with pi-gen (Docker build mode, arm64 via QEMU) on a GitHub runner,
+# because the development environment cannot (no arm64 binfmt on the Docker host, too little disk):
+# DECISIONS D-018. On a v* tag the image and its .sha256 are attached to the GitHub release.
+name: image
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  image:
+    name: Pi image (pi-gen)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: make deps
+      - name: S7 before building
+        run: make test-image
+      - name: Free disk space for pi-gen (~25 GB)
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          docker system prune -af
+          df -h /
+      - name: arm64 emulation (binfmt)
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+      - name: make image (pinned pi-gen, node/image/build.sh)
+        run: make image
+      - name: Check the image
+        run: |
+          cd dist
+          sha256sum -c mikethefreak-pi-v$(cat ../VERSION).img.xz.sha256
+          xz -t mikethefreak-pi-v$(cat ../VERSION).img.xz
+          ls -lh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mikethefreak-pi-image
+          path: dist/mikethefreak-pi-v*.img.xz*
+          retention-days: 30
+      - name: Attach to the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/mikethefreak-pi-v*.img.xz
+            dist/mikethefreak-pi-v*.img.xz.sha256

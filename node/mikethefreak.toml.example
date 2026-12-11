@@ -1,0 +1,38 @@
+# mikethefreak — ρυθμίσεις πρώτης εκκίνησης του Pi.
+# Μετά το γράψιμο της κάρτας, άνοιξε το διαμέρισμα "bootfs" στον υπολογιστή, άνοιξε αυτό το
+# αρχείο (mikethefreak.toml) με έναν απλό επεξεργαστή κειμένου, συμπλήρωσε τις τιμές, αποθήκευσε
+# και βάλε την κάρτα στο Pi. Μην χρησιμοποιήσεις το "OS customisation" του Raspberry Pi Imager.
+# Στην πρώτη εκκίνηση το Pi τις εφαρμόζει και αντικαθιστά τους κωδικούς με "applied".
+# Αλλαγές αργότερα (π.χ. νέο Wi-Fi): ξαναγράψε την τιμή εδώ και επανεκκίνησε το Pi.
+# Σημείωση: μία ρύθμιση ανά γραμμή (όχι ";").
+
+hostname = "mikethefreak-pi"
+timezone = "Europe/Athens"
+
+# Δίκτυα Wi-Fi. Μεγαλύτερο priority = προτιμάται όταν είναι διαθέσιμα και τα δύο.
+[[wifi]]
+ssid = "iPhone του Mike"
+psk = "ο-κωδικός-του-hotspot"
+priority = 10
+
+[[wifi]]
+ssid = "home"
+psk = "ο-κωδικός-του-σπιτιού"
+priority = 20
+
+[tailscale]
+authkey = "tskey-auth-..."        # pre-approved, με tag:car (Tailscale admin → Settings → Keys)
+
+[server]
+host = "mike-server"              # το MagicDNS όνομα του server
+ingest_port = 8081
+token = "..."                     # τυπώνεται από το server/scripts/create-device.sh
+
+[obd]
+name_hints = ["OBDII", "V-LINK", "iCar2"]
+pin = "1234"
+# mode = "synthetic"              # δοκιμή στο γραφείο χωρίς αυτοκίνητο/adapter (H1)
+# mac = "00:1D:A5:68:98:8B"       # προαιρετικό: συγκεκριμένος adapter (αλλιώς αυτόματο pairing)
+
+[ssh]
+authorized_key = ""               # προαιρετικό· το Tailscale SSH είναι ενεργό ούτως ή άλλως

@@ -1,0 +1,56 @@
+# /etc/mtf-node/config.toml (mode 0600). Normally written by firstboot.py from
+# /boot/firmware/mikethefreak.toml; edit by hand only for the manual install path.
+# Every key is optional except server.token; the values below are the defaults.
+
+[node]
+device = "mikethefreak-pi"
+data_dir = "/data/mtf"                  # writable data partition: buffer.db, state.json
+status_file = "/run/mtf-node/status.json"
+log_level = "INFO"
+
+[obd]
+mode = "bluetooth"                      # bluetooth | tcp | serial | synthetic (no adapter: driving model)
+mac = ""                                # empty: scan for name_hints, pair with pin, remember the MAC
+name_hints = ["OBDII", "V-LINK", "iCar2"]
+pin = "1234"
+channel = 1                             # RFCOMM channel (SDP lookup if it fails)
+tcp_host = "127.0.0.1"                  # mode = "tcp": Wi-Fi adapters / the ELM327 emulator
+tcp_port = 35000
+serial_port = "/dev/ttyUSB0"            # mode = "serial": USB ELM cable or the emulator's PTY
+baudrate = 38400
+protocol = "0"                          # ATSP: 0 automatic, 3 = ISO 9141-2 (2000 Corolla)
+timeout_s = 2.0
+allow_clear_dtc = false                 # Mode 04 (clear DTCs, turns the MIL off) is never sent unless true
+synthetic_seed = 1
+synthetic_faults = []                   # e.g. ["lean"] for a bench demo
+
+[sampler]
+fast_pids = ["0C", "0D", "11"]          # rpm, speed, throttle: every cycle
+slow_pids = ["04", "05", "06", "07", "0B", "0F", "10", "1F"]  # every slow_every-th cycle, plus ATRV
+slow_every = 5
+dtc_interval_s = 300                    # Mode 03 every 5 min and at trip start
+min_cycle_s = 0.0
+disable_after_no_data = 5
+
+[server]
+endpoints = ["http://mike-server:8081/ingest"]   # tried in order (MagicDNS name, then the Tailscale IP)
+token = ""                              # from server/scripts/create-device.sh
+timeout_s = 10.0
+
+[uplink]
+live_interval_s = 3.0                   # 2–5 s
+backlog_chunk = 500
+backoff_initial_s = 1.0
+backoff_max_s = 60.0
+
+[buffer]
+max_rows = 2000000
+
+[clock]
+sync_probe = "auto"                     # auto | always | file:<path>
+trust_rtc = true                        # Pi 5 RTC with battery / DS3231 counts as a synced clock
+
+[gps]
+enabled = false                         # needs gpsd
+host = "127.0.0.1"
+port = 2947

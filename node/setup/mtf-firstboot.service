@@ -1,0 +1,20 @@
+# Applies /boot/firmware/mikethefreak.toml (Wi-Fi, Tailscale, server token, …) while it has
+# unapplied values; otherwise skipped (ExecCondition).
+[Unit]
+Description=mikethefreak first-boot configuration
+After=local-fs.target NetworkManager.service
+Wants=NetworkManager.service
+Before=mtf-node.service
+ConditionPathExists=/boot/firmware/mikethefreak.toml
+
+[Service]
+Type=oneshot
+ExecCondition=/usr/local/sbin/mtf-firstboot --needed
+ExecStart=/usr/local/sbin/mtf-firstboot
+StandardOutput=journal+console
+StandardError=journal+console
+TimeoutStartSec=15min
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

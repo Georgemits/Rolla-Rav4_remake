@@ -1,0 +1,79 @@
+# Two sites, one container. Plain HTTP: the tailnet (WireGuard) encrypts it.
+# Host-side ports and the bind address (TS_BIND_IP) are set in compose.yaml.
+# Optional HTTPS mode (MTF_HTTPS=1, compose.https.yaml) adds a third site from /etc/caddy/extra/.
+{
+	admin off
+	# no redirects and no public ACME: only an explicit `tls internal` site (HTTPS mode) gets a certificate
+	auto_https disable_redirects
+	skip_install_trust
+	# HTTPS mode: clients that open the server by IP send no SNI; give them the HTTPS site's certificate
+	default_sni {$MTF_HTTPS_HOST:localhost}
+	servers {
+		protocols h1 h2 h2c
+	}
+}
+
+# The UI site's routes, shared by :8080 and the optional HTTPS site.
+(ui) {
+	encode zstd gzip
+	log {
+		output stdout
+		format json
+	}
+	handle /ingest* {
+		respond 404
+	}
+	handle /api/live {
+		reverse_proxy api:8000 {
+			flush_interval -1
+		}
+	}
+	handle /api/* {
+		reverse_proxy api:8000
+	}
+	handle /healthz {
+		reverse_proxy api:8000
+	}
+	handle {
+		root * /srv
+		# the shell and the service worker must be revalidated so a new version is picked up
+		@nocache path /index.html /sw.js /manifest.webmanifest
+		header @nocache Cache-Control "no-cache"
+		header /_app/immutable/* Cache-Control "public, max-age=31536000, immutable"
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+# Site 1 (UI_PORT): the PWA and the read API. /ingest is not served here.
+:8080 {
+	import ui
+}
+
+# Site 2 (INGEST_PORT): only POST /ingest and GET /healthz, for tag:car.
+:8081 {
+	log {
+		output stdout
+		format json
+	}
+	@ingest {
+		method POST
+		path /ingest
+	}
+	handle @ingest {
+		reverse_proxy api:8000
+	}
+	@health {
+		method GET HEAD
+		path /healthz
+	}
+	handle @health {
+		reverse_proxy api:8000
+	}
+	handle {
+		respond 404
+	}
+}
+
+# Optional HTTPS site (off by default): see compose.https.yaml and docs/CUSTOMIZE.md.
+import /etc/caddy/extra/*.caddy

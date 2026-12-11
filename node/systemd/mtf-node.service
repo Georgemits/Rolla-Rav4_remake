@@ -1,0 +1,27 @@
+# mikethefreak telemetry node. Starts with Bluetooth, NOT after network-online: sampling must
+# begin as soon as possible after the ignition; uploads catch up when the network is there.
+[Unit]
+Description=mikethefreak telemetry node (OBD-II sampler + uplink)
+After=bluetooth.target local-fs.target
+Wants=bluetooth.target
+RequiresMountsFor=/data
+StartLimitIntervalSec=0
+
+[Service]
+Type=notify
+NotifyAccess=main
+ExecStart=/opt/mtf-node/venv/bin/mtf-node run --config /etc/mtf-node/config.toml
+Restart=always
+RestartSec=3
+WatchdogSec=30
+TimeoutStopSec=15
+RuntimeDirectory=mtf-node
+RuntimeDirectoryPreserve=yes
+Nice=-5
+# hardening that does not get in the way of RFCOMM / bluetoothctl
+NoNewPrivileges=yes
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

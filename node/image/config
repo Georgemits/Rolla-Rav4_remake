@@ -1,0 +1,17 @@
+# pi-gen config for the mikethefreak image. node/image/build.sh copies it into the pinned
+# pi-gen checkout and appends FIRST_USER_PASS (random per build, never stored: the account is locked;
+# access is Tailscale SSH). No secrets here: per-user values come from mikethefreak.toml.
+IMG_NAME=mikethefreak-pi
+RELEASE=bookworm
+DEPLOY_COMPRESSION=xz
+COMPRESSION_LEVEL=6
+LOCALE_DEFAULT=en_GB.UTF-8
+KEYBOARD_KEYMAP=gr
+KEYBOARD_LAYOUT="Greek"
+TIMEZONE_DEFAULT=Europe/Athens
+WPA_COUNTRY=GR
+FIRST_USER_NAME=mtf
+DISABLE_FIRST_BOOT_USER_RENAME=1
+ENABLE_SSH=0
+# Lite base (stages 0–2) + our stage; stage2's own lite image is skipped (SKIP_IMAGES).
+STAGE_LIST="stage0 stage1 stage2 stage-mtf"
