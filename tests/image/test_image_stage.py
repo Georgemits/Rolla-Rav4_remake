@@ -44,7 +44,9 @@ def test_pinned_pi_gen_and_our_stage(tree):
     assert (stage / "prerun.sh").stat().st_mode & 0o111 and "copy_previous" in (stage / "prerun.sh").read_text()
     assert (stage / "EXPORT_IMAGE").is_file() and (tree / "stage2/SKIP_IMAGES").exists()
     run = stage / "00-mtf/00-run.sh"
-    assert run.stat().st_mode & 0o111 and "setup-pi.sh --src /tmp/mtf-src --chroot" in run.read_text()
+    assert run.stat().st_mode & 0o111 and "setup-pi.sh --src /var/tmp/mtf-src --chroot" in run.read_text()
+    # pi-gen's on_chroot mounts a fresh tmpfs over ${ROOTFS_DIR}/tmp: files staged there vanish in the chroot
+    assert "${ROOTFS_DIR}/tmp/" not in run.read_text() and " /tmp/" not in run.read_text()
     # pi-gen's build.sh runs NN-run.sh from the sub-stage directory: the relative files/repo path works
     assert 'pushd "${SUB_STAGE_DIR}"' in (tree / "build.sh").read_text()
 
