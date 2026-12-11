@@ -29,10 +29,12 @@ jobs:
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
           docker system prune -af
           df -h /
-      - name: arm64 emulation (binfmt)
-        uses: docker/setup-qemu-action@v3
-        with:
-          platforms: arm64
+      - name: arm64 emulation (qemu-user-static)
+        # pi-gen's build-docker.sh needs qemu-aarch64-static on the host (it registers binfmt itself)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q qemu-user-static
+          which qemu-aarch64-static
       - name: make image (pinned pi-gen, node/image/build.sh)
         run: make image
       - name: Check the image
