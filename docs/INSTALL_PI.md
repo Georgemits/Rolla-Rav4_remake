@@ -85,5 +85,7 @@
 tailscale ssh mtf@mikethefreak-pi mtf-node status
 ```
 Από τον server, το `make doctor` δείχνει πότε έστειλε δεδομένα τελευταία φορά το Pi και με ποια έκδοση.
+Χωρίς SSH: στην εφαρμογή, **Υγεία → Σύστημα** δείχνει την τελευταία κατάσταση που έστειλε το Pi (το ίδιο με
+το `mtf-node status`, μέσα σε ένα λεπτό).
 Παράδειγμα σωστής εξόδου στο [TESTING.md](TESTING.md#h1-το-pi-στο-γραφείο-χωρίς-αυτοκίνητο). Για προβλήματα δες το [TROUBLESHOOTING](TROUBLESHOOTING.md), και:
 `journalctl -u mtf-node -e`, `journalctl -u mtf-firstboot`, και `mtf-node status --json`.

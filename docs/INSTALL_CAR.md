@@ -51,8 +51,9 @@
 tailscale ssh mtf@mikethefreak-pi mtf-node status
 ```
 
-Από το iPhone (η εφαρμογή Tailscale δεν έχει γραμμή εντολών): με το Tailscale ανοιχτό, σε μια εφαρμογή SSH
-όπως η Termius, σύνδεση στο `mtf@mikethefreak-pi` και εντολή `mtf-node status`. Την πρώτη φορά (και
+Πιο απλά από το iPhone: στην εφαρμογή, **Υγεία → Σύστημα** δείχνει τα ίδια (αντάπτορας, ρολόι, buffer,
+προβλήματα), όσο το Pi έχει δίκτυο. Χωρίς δίκτυο, ή για όλες τις λεπτομέρειες, με SSH: με το Tailscale
+ανοιχτό, σε μια εφαρμογή SSH όπως η Termius, σύνδεση στο `mtf@mikethefreak-pi` και εντολή `mtf-node status`. Την πρώτη φορά (και
 περιοδικά) το Tailscale ζητά επιβεβαίωση στον browser.
 
 | Έλεγχος | Σωστό | Αν όχι |

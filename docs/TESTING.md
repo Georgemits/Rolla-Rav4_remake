@@ -53,8 +53,10 @@ tailscale ssh mtf@mikethefreak-pi mtf-node status
 
 ### H0. Το image
 
-1. Στο GitHub: *Actions → image → Run workflow* (ή ανέβασε ένα tag έκδοσης, π.χ. `v0.3.0`).
-2. Μετά από ~30–60′, κατέβασε το `mikethefreak-pi-v<έκδοση>.img.xz` (+ `.sha256`) από τα artifacts ή το release.
+1. Το έτοιμο image είναι στο τελευταίο release στο GitHub. Για νέο: ανέβασε ένα tag έκδοσης (π.χ. `v0.5.0`),
+   ή *Actions → image → Run workflow* για δοκιμαστικό build χωρίς release.
+2. Μετά από ~30–60′, κατέβασε το `mikethefreak-pi-v<έκδοση>.img.xz` (+ `.sha256`) από το release (ή από τα
+   artifacts του run, για δοκιμαστικό build).
 
 ### H1. Το Pi στο γραφείο (χωρίς αυτοκίνητο)
 
@@ -66,7 +68,7 @@ tailscale ssh mtf@mikethefreak-pi mtf-node status
    - στο Tailscale admin, το `mikethefreak-pi` εμφανίζεται με tag `tag:car`.
 3. `mtf-node status`:
    ```
-   mtf-node 0.1.0  (up 3 min)
+   mtf-node 0.5.0  (up 3 min)
    OBD       : connected  mode=synthetic  adapter=synthetic driving model  mac=-
                supported=01,04,05,06,07,0B,0C,0D,0F,10,11,1F,20  disabled=-
    Sampling  : 640 samples, last 0 s ago  rpm=812 kph=0 coolant=54°C
@@ -76,7 +78,8 @@ tailscale ssh mtf@mikethefreak-pi mtf-node status
    Clock     : synced  boot=3f9c2a1e
    State     : OK
    ```
-4. Η εφαρμογή στο κινητό δείχνει **Live** και κινούμενους δείκτες.
+4. Η εφαρμογή στο κινητό δείχνει **Live** και κινούμενους δείκτες. Στο **Υγεία → Σύστημα** το Pi εμφανίζεται
+   με «Συνδεδεμένος» (synthetic) και την ίδια έκδοση με τον server, και ο server χωρίς ❌.
 5. Σύστημα μόνο για ανάγνωση: `findmnt /` δείχνει `overlay` και `findmnt /data` δείχνει `ext4` (όχι overlay).
 6. Άλλαξε ένα Wi-Fi στο `mikethefreak.toml`, ξαναβάλε την κάρτα: το νέο Wi-Fi δουλεύει και ο νέος κωδικός γίνεται `"applied"`.
 7. Βγάλε το ρεύμα απότομα πέντε φορές στη σειρά, με 1 λεπτό ανάμεσα: κάθε φορά ξεκινάει κανονικά, `dropped` μένει 0.
