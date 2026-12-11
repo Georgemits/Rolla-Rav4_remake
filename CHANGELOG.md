@@ -3,6 +3,24 @@
 Η μορφή ακολουθεί το [Keep a Changelog](https://keepachangelog.com/el/1.1.0/). Οι εκδόσεις ακολουθούν το
 [SemVer](https://semver.org/lang/el/): `0.1.x` = πρώτη πλήρης έκδοση, `0.2.x` και μετά = προσθήκες με `make update` / `make deploy-node`.
 
+## [0.4.0] - 2026-12-11
+
+### Στήσιμο
+- **Ένα αρχείο ρυθμίσεων, το `deploy.toml`** (πρότυπο: `deploy.example.toml`): όνομα server, θύρες, ntfy,
+  Telegram, HTTPS, Grafana, και για το Pi Wi-Fi, authkey, PIN. Το `make init` γράφει από αυτό το `server/.env`
+  και ρωτάει πριν αλλάξει τιμές που υπάρχουν ήδη. Χωρίς `deploy.toml` όλα δουλεύουν όπως πριν.
+- **`make card BOOT=…/bootfs`**: γράφει το `mikethefreak.toml` στην κάρτα με τιμές από το `deploy.toml`.
+  Πρώτα τα ελέγχει με τον ίδιο κώδικα που τα ελέγχει το Pi, και μετά φτιάχνει το token της συσκευής.
+  Στο τέλος σβήνει το authkey από το `deploy.toml`. Δεν χρειάζεται πια να αντιγράφεις tokens με το χέρι.
+- **`make doctor`**: ελέγχει όλο το σύστημα (Tailscale, containers, θύρες, πότε έστειλε το Pi και με ποια
+  έκδοση, δίσκο, backup) και για κάθε πρόβλημα γράφει τη λύση. Με `PI=<όνομα>` ρωτάει και το ίδιο το Pi.
+
+### Τεκμηρίωση
+- Το QUICKSTART ακολουθεί τη νέα σειρά. Στο TROUBLESHOOTING το πρώτο βήμα είναι το `make doctor`.
+- Τα auth keys του Tailscale λήγουν: σημείωση στο INSTALL_PI και στο TROUBLESHOOTING. Αποποίηση ευθύνης στο README.
+
+Αναβάθμιση από 0.3.0: `make update`. Δεν υπάρχει migration και ο κώδικας του Pi δεν άλλαξε.
+
 ## [0.3.0] - 2026-12-11
 
 ### Εφαρμογή

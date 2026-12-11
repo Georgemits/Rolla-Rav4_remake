@@ -51,7 +51,9 @@ class Stack:
             text = re.sub(rf"^{k}=.*$", f"{k}={v}", text, flags=re.M)
         self.env_file.write_text(text)
         self.env = {**os.environ, "MTF_ENV_FILE": str(self.env_file), "MTF_PROJECT": self.project,
-                    "MTF_COMPOSE_FILES": "compose.yaml compose.test.yaml", "TS_BIND_IP": bind_ip}
+                    "MTF_COMPOSE_FILES": "compose.yaml compose.test.yaml", "TS_BIND_IP": bind_ip,
+                    # never the developer's own deploy.toml: the test .env above is the whole configuration
+                    "MTF_DEPLOY_FILE": str(self.tmp / "deploy.toml")}
         self.ui = f"http://{bind_ip}:{self.ui_port}"
         self.ingest = f"http://{bind_ip}:{self.ingest_port}"
         self.ntfy = f"http://{bind_ip}:{self.ntfy_port}"

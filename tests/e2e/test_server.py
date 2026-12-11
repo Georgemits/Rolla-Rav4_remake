@@ -13,6 +13,7 @@ import subprocess
 import sys
 import threading
 import time
+from pathlib import Path
 
 import httpx
 import pytest
@@ -289,3 +290,48 @@ def test_backup_and_restore(stack):
     stack.wait_http(stack.ui + "/healthz", timeout=120)
     assert stack.psql("SELECT count(*) FROM devices WHERE name = 'rotate-me'") == "1"
     assert stack.psql("SELECT count(*) FROM samples") == n
+
+
+# ------------------------------------------------------------------ make card / make doctor
+
+
+def test_make_card_creates_a_device_whose_token_the_api_accepts(stack, tmp_path):
+    import tomllib
+    deploy = (ROOT / "deploy.example.toml").read_text()
+    key = "tskey-" + "auth-kE2ECARD-1234567890abcdef"  # split: no key-shaped literal in the source
+    deploy = (deploy.replace('tailscale_authkey = ""', f'tailscale_authkey = "{key}"')
+              .replace('hostname = "mikethefreak-pi"', 'hostname = "card-pi"')
+              .replace("ο-κωδικός-του-hotspot", "hotspot-pass-1").replace("ο-κωδικός-του-σπιτιού", "home-pass-22"))
+    Path(stack.env["MTF_DEPLOY_FILE"]).write_text(deploy)
+    out = tmp_path / "mikethefreak.toml"
+    p = stack.sh("make", "--no-print-directory", "card", f"OUT={out}")
+    assert "removed tailscale_authkey" in p.stdout
+    card = tomllib.loads(out.read_text())
+    token = card["server"]["token"]
+    body = {"device": "card-pi", "samples": [{"ts": int(time.time() * 1000) - 5000}]}
+    assert httpx.post(stack.ingest + "/ingest", headers={"Authorization": f"Bearer {token}"}, json=body).status_code == 200
+    Path(stack.env["MTF_DEPLOY_FILE"]).unlink()
+
+
+def test_make_doctor_on_the_running_stack(stack, tmp_path):
+    fake = tmp_path / "bin"
+    fake.mkdir()
+    (fake / "tailscale").write_text(f"#!/bin/sh\necho {stack.bind_ip}\n")
+    (fake / "tailscale").chmod(0o755)
+    env = {**stack.env, "PATH": f"{fake}:{os.environ['PATH']}"}
+    stack.compose("up", "-d", "--wait", "--wait-timeout", "300", timeout=400)  # restore/update restarted services
+    p = subprocess.run(["make", "--no-print-directory", "doctor"], cwd=ROOT, env=env, capture_output=True,
+                       text=True, timeout=120)
+    assert p.returncode == 0, p.stdout + p.stderr
+    for line in ("✅ Tailscale", "✅ db", "✅ api", "✅ worker", "✅ web", "✅ ntfy", "✅ backup",
+                 f"✅ app :{stack.ui_port}", f"✅ ingest :{stack.ingest_port}", f"✅ ntfy :{stack.ntfy_port}",
+                 "✅ Pi card-pi"):
+        assert line in p.stdout, (line, p.stdout)
+    # a stopped service is a problem, with its fix
+    stack.compose("stop", "worker")
+    try:
+        p = subprocess.run(["make", "--no-print-directory", "doctor"], cwd=ROOT, env=env, capture_output=True,
+                           text=True, timeout=120)
+        assert p.returncode != 0 and "❌ worker" in p.stdout and "make logs S=worker" in p.stdout
+    finally:
+        stack.compose("start", "worker")

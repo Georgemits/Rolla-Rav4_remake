@@ -19,8 +19,12 @@
 
 ## 3. Το αρχείο `mikethefreak.toml`
 
-Βγάλε και ξαναβάλε την κάρτα στον υπολογιστή. Εμφανίζεται ο δίσκος `bootfs`. Άνοιξε το `mikethefreak.toml`
-με έναν απλό επεξεργαστή κειμένου (όχι Word):
+Βγάλε και ξαναβάλε την κάρτα στον υπολογιστή. Εμφανίζεται ο δίσκος `bootfs`.
+
+**Ο εύκολος τρόπος:** `make card BOOT=/media/$USER/bootfs` στον server, με τις τιμές από το `deploy.toml`
+([QUICKSTART βήμα 3](QUICKSTART.md#βήματα)). Τα ελέγχει, φτιάχνει το token και γράφει το αρχείο μόνο του.
+
+**Με το χέρι:** άνοιξε το `mikethefreak.toml` με έναν απλό επεξεργαστή κειμένου (όχι Word):
 
 | Πεδίο | Τι βάζεις |
 |---|---|
@@ -57,6 +61,7 @@
 - **Νέο Wi-Fi ή νέος κωδικός:** βάλε την κάρτα στον υπολογιστή, πρόσθεσε ή άλλαξε ένα `[[wifi]]` στο
   `mikethefreak.toml` (τα υπόλοιπα `"applied"` μένουν ως έχουν), ξαναβάλε την κάρτα. Εφαρμόζεται στην εκκίνηση.
 - **Νέο token:** στον server `server/scripts/rotate-token.sh mikethefreak-pi`, και το νέο token στο `[server] token`.
+  Ή, για ολόκληρη νέα κάρτα: νέο authkey στο `deploy.toml` και `make card BOOT=…` (ρωτάει πριν αλλάξει το token).
 - **Σύστημα μόνο για ανάγνωση:** το root είναι προστατευμένο ώστε το κόψιμο ρεύματος να μη χαλάει την κάρτα·
   τα δεδομένα, το Tailscale και τα Wi-Fi ζουν στο `/data`, που μένει κανονικός δίσκος. Για συντήρηση:
   `sudo mtf-maint rw --reboot` (εγγράψιμο μετά την επανεκκίνηση), και μετά `sudo mtf-maint ro --reboot`.
@@ -79,5 +84,6 @@
 ```sh
 tailscale ssh mtf@mikethefreak-pi mtf-node status
 ```
+Από τον server, το `make doctor` δείχνει πότε έστειλε δεδομένα τελευταία φορά το Pi και με ποια έκδοση.
 Παράδειγμα σωστής εξόδου στο [TESTING.md](TESTING.md#h1-το-pi-στο-γραφείο-χωρίς-αυτοκίνητο). Για προβλήματα δες το [TROUBLESHOOTING](TROUBLESHOOTING.md), και:
 `journalctl -u mtf-node -e`, `journalctl -u mtf-firstboot`, και `mtf-node status --json`.

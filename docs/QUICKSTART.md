@@ -19,12 +19,20 @@
 
 ## Βήματα
 
+Όλες οι ρυθμίσεις γράφονται σε **ένα** αρχείο, το `deploy.toml`. Από αυτό το `make init` φτιάχνει τις
+ρυθμίσεις του server και το `make card` το αρχείο της κάρτας του Pi.
+
 1. **Server**
    ```sh
    git clone https://github.com/YiannisRavasopoulos/Rolla.git mikethefreak-telemetry && cd mikethefreak-telemetry
-   make init        # βρίσκει το TS_BIND_IP (IP του Tailscale), φτιάχνει server/.env με κωδικούς και τον φάκελο δεδομένων
+   cp deploy.example.toml deploy.toml && chmod 600 deploy.toml
+   ```
+   Άνοιξε το `deploy.toml` και συμπλήρωσε: `[server] name` (το όνομα του server στο tailnet) και τα δίκτυα
+   Wi-Fi στο `[[car.wifi]]` (hotspot του κινητού και σπίτι). Τα υπόλοιπα έχουν λογικές προεπιλογές.
+   Το `tailscale_authkey` το αφήνεις κενό για τώρα (βήμα 2).
+   ```sh
+   make init        # βρίσκει την IP του Tailscale, γράφει server/.env από το deploy.toml, φτιάχνει κωδικούς
    make up          # χτίζει και ξεκινάει τα containers, περιμένει μέχρι να είναι υγιή
-   server/scripts/create-device.sh   # τυπώνει το token της συσκευής ΜΙΑ φορά: κράτα το για το βήμα 3
    ```
    Το `make init` ρωτάει πριν εγκαταστήσει το drop-in που κάνει το Docker να ξεκινάει μετά το Tailscale·
    απάντησε «ναι». Οι θύρες ανοίγουν μόνο στη διεύθυνση Tailscale του server, ποτέ στο LAN ή στο internet.
@@ -34,15 +42,21 @@
      προεπιλεγμένος κανόνας «όλοι προς όλους», στένεψέ τον, αλλιώς το ACL δεν προστατεύει τίποτα.
      Το Pi παίρνει το tag `tag:car` και φτάνει μόνο στη θύρα 8081 του server.
    - *Settings → Keys → Generate auth key:* **Pre-approved**, **όχι** Reusable, με tag `tag:car`.
+     Βάλ' το στο `deploy.toml` (`tailscale_authkey`). Λήγει, οπότε φτιάξ' το λίγο πριν το βήμα 3.
 
-3. **Pi**
+3. **Κάρτα του Pi**
    - Κατέβασε το `mikethefreak-pi-v<έκδοση>.img.xz` από το GitHub release και γράψ' το στην κάρτα με το
      Raspberry Pi Imager (*Use custom*). Όταν ρωτήσει για ρυθμίσεις του λειτουργικού (OS customisation),
-     πάτα **Όχι**: όλες οι ρυθμίσεις γίνονται στο επόμενο βήμα.
-   - Βγάλε και ξαναβάλε την κάρτα στον υπολογιστή. Στο διαμέρισμα `bootfs` άνοιξε το `mikethefreak.toml`
-     και συμπλήρωσε: Wi-Fi (σπίτι και hotspot του κινητού), `[tailscale] authkey` (βήμα 2),
-     `[server] host` (το όνομα του server στο tailnet) και `token` (βήμα 1).
-   - Βάλε την κάρτα στο Pi. Στην πρώτη εκκίνηση τα κλειδιά αντικαθίστανται με `"applied"`.
+     πάτα **Όχι**.
+   - Βγάλε και ξαναβάλε την κάρτα στον υπολογιστή. Εμφανίζεται ο δίσκος `bootfs`:
+     ```sh
+     make card BOOT=/media/$USER/bootfs
+     ```
+     Ελέγχει όλες τις τιμές όπως θα τις ελέγξει το Pi, δημιουργεί τη συσκευή στον server (token) και γράφει
+     το `mikethefreak.toml` στην κάρτα. Μετά σβήνει το authkey από το `deploy.toml`: χρησιμοποιείται μία φορά.
+   - Αν η κάρτα μπαίνει σε άλλον υπολογιστή από τον server: `make card OUT=mikethefreak.toml` στον server,
+     και αντέγραψε το αρχείο στο `bootfs`. Με το χέρι, χωρίς `make card`: [INSTALL_PI §3](INSTALL_PI.md#3-το-αρχείο-mikethefreaktoml).
+   - Ασφαλής αφαίρεση, και η κάρτα μπαίνει στο Pi. Στην πρώτη εκκίνηση τα κλειδιά γίνονται `"applied"`.
 
 4. **Αυτοκίνητο**
    - Ακολούθησε το [INSTALL_CAR](INSTALL_CAR.md). Βάλε τον αντάπτορα στην πρίζα OBD και γύρνα το κλειδί στο ON.
@@ -53,6 +67,8 @@
      ```
      Θέλεις `OBD : connected` και `State : OK` (μέχρι να συγχρονιστεί το ρολόι μπορεί να γράφει
      `ATTENTION` με «clock not synced»: είναι φυσιολογικό).
+   - Στον server, `make doctor` ελέγχει τα πάντα με ✅/❌: Tailscale, containers, θύρες, πότε έστειλε τελευταία
+     φορά το Pi, δίσκο, backup. Για κάθε ❌ γράφει τι να κάνεις.
 
 5. **Κινητό**
    - Με το Tailscale ανοιχτό, άνοιξε στο Safari `http://<server>:8080`.

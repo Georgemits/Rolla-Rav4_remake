@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # make init: prepare this host for the stack. Idempotent; safe to re-run.
 #  1. TS_BIND_IP from `tailscale ip -4` (fails clearly if Tailscale is down)
-#  2. server/.env from .env.example, secrets generated once, mode 600
+#  2. server/.env from .env.example, secrets generated once, mode 600; the values in deploy.toml
+#     ([server], [notify]) written into it by scripts/deploy.py (asks before changing existing values)
 #  3. ${DATA_DIR}/{pgdata,grafana,ntfy,caddy,backups} owned by the user each container runs as
 #     (found by running `id` inside each pinned image)
 #  4. systemd drop-in so Docker starts after tailscaled has an IP: only after confirmation or --yes
 #
 # Usage: server/scripts/init-host.sh [--yes] [--no-dropin] [--data-dir DIR]
 # Env: TS_BIND_IP (skip the tailscale lookup, e.g. 127.0.0.1 in tests), MTF_ENV_FILE,
+#      MTF_DEPLOY_FILE (default <repo>/deploy.toml; none: .env is edited by hand as before),
 #      MTF_DROPIN_DIR / MTF_SYSTEMCTL (tests install the drop-in into a temp dir)
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
@@ -18,7 +20,7 @@ while [ $# -gt 0 ]; do
     --yes|-y) YES=1 ;;
     --no-dropin) DROPIN=0 ;;
     --data-dir) DATA_DIR_ARG="$2"; shift ;;
-    -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
     *) die "unknown option $1" ;;
   esac
   shift
@@ -38,11 +40,24 @@ case "$TS_BIND_IP" in 0.0.0.0|"") die "TS_BIND_IP must be a specific address, ne
 echo "TS_BIND_IP=$TS_BIND_IP"
 
 # 2. .env ---------------------------------------------------------------------------
+FRESH=0
 if [ ! -f "$MTF_ENV_FILE" ]; then
   cp "$SERVER_DIR/.env.example" "$MTF_ENV_FILE"
   echo "created $MTF_ENV_FILE"
+  FRESH=1
 fi
 chmod 600 "$MTF_ENV_FILE"
+
+DEPLOY_FILE="${MTF_DEPLOY_FILE:-$SERVER_DIR/../deploy.toml}"
+if [ -f "$DEPLOY_FILE" ]; then
+  flags=()
+  [ "$FRESH" -eq 1 ] && flags+=(--fresh)
+  [ "$YES" -eq 1 ] && flags+=(--yes)
+  MTF_DEPLOY_FILE="$DEPLOY_FILE" python3 "$SERVER_DIR/../scripts/deploy.py" env --env-file "$MTF_ENV_FILE" "${flags[@]}" \
+    || die "deploy.toml was not applied (see above)"
+else
+  echo "no deploy.toml: using $MTF_ENV_FILE as it is (cp deploy.example.toml deploy.toml to set everything in one file)"
+fi
 
 set_env() {  # set_env KEY VALUE: replace or append, keeps everything else
   local key="$1" val="$2" tmp

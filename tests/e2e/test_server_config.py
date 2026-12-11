@@ -117,6 +117,7 @@ def workdir(tmp_path):
 def run_init(workdir, *args, path_prefix=None, input=None, extra_env=None):
     env = {k: v for k, v in os.environ.items() if k != "TS_BIND_IP"}
     env["MTF_ENV_FILE"] = str(workdir / ".env")
+    env["MTF_DEPLOY_FILE"] = str(workdir / "deploy.toml")  # absent unless the test writes it
     if path_prefix:
         env["PATH"] = f"{path_prefix}:{env['PATH']}"
     env.update(extra_env or {})
@@ -184,3 +185,27 @@ def test_dockerfile_base_images_are_pinned():
         assert froms, df
         for img in froms:
             assert re.search(r":\d+\.\d+\.\d+", img), f"{df}: {img} is not pinned to an exact version"
+
+
+def test_init_takes_the_servers_settings_from_deploy_toml(workdir):
+    """deploy.toml → .env on the first run; later, a changed value is applied only after a yes."""
+    deploy = (ROOT / "deploy.example.toml").read_text()
+    (workdir / "deploy.toml").write_text(deploy.replace("ui_port = 8080", "ui_port = 9191")
+                                         .replace('ntfy_topic = "corolla"', 'ntfy_topic = "rolla"'))
+    p = run_init(workdir, "--no-dropin", extra_env={"TS_BIND_IP": "127.0.0.1"})
+    assert p.returncode == 0, p.stderr
+    env = (workdir / ".env").read_text().splitlines()
+    assert "NTFY_TOPIC=rolla" in env and any(ln.startswith("UI_PORT=9191 ") for ln in env)
+    assert f"DATA_DIR={workdir / 'data'}" in env, "--data-dir still wins over deploy.toml"
+    secrets = [ln for ln in env if ln.startswith("POSTGRES_PASSWORD=")]
+
+    (workdir / "deploy.toml").write_text(deploy.replace("ui_port = 8080", "ui_port = 9292"))
+    before = (workdir / ".env").read_text()
+    p = run_init(workdir, "--no-dropin", extra_env={"TS_BIND_IP": "127.0.0.1"})
+    assert p.returncode != 0 and "UI_PORT: '9191' → '9292'" in p.stdout and "not applied" in p.stderr
+    assert (workdir / ".env").read_text() == before
+    p = run_init(workdir, "--no-dropin", "--yes", extra_env={"TS_BIND_IP": "127.0.0.1"})
+    assert p.returncode == 0, p.stderr
+    env = (workdir / ".env").read_text().splitlines()
+    assert any(ln.startswith("UI_PORT=9292 ") for ln in env) and "NTFY_TOPIC=corolla" in env
+    assert [ln for ln in env if ln.startswith("POSTGRES_PASSWORD=")] == secrets, "secrets are never touched"

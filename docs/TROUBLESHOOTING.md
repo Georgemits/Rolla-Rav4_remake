@@ -1,10 +1,12 @@
 # Όταν κάτι δεν δουλεύει
 
-Ξεκίνα πάντα από αυτά τα δύο: λένε τι λείπει.
+Ξεκίνα πάντα από το `make doctor` στον server: ελέγχει όλο το σύστημα και για κάθε ❌ γράφει τι να κάνεις
+και ποια ενότητα εδώ το εξηγεί.
 
 ```sh
-tailscale ssh mtf@mikethefreak-pi mtf-node status    # το Pi (από laptop ή κινητό στο tailnet)
-make ps                                              # ο server: ποια containers τρέχουν και είναι υγιή
+make doctor                       # server, θύρες, containers, πότε έστειλε το Pi, δίσκος, backup
+make doctor PI=mikethefreak-pi    # από laptop στο tailnet: ρωτάει και το ίδιο το Pi (mtf-node status)
+tailscale ssh mtf@mikethefreak-pi mtf-node status    # μόνο το Pi, αναλυτικά
 ```
 
 Από το iPhone η εφαρμογή Tailscale δεν έχει γραμμή εντολών: χρησιμοποίησε μια εφαρμογή SSH (π.χ. Termius)
@@ -49,6 +51,9 @@ make ps                                              # ο server: ποια conta
 | Αν… | Τότε |
 |---|---|
 | ένα container δεν είναι `healthy` | `make logs` για να δεις γιατί, μετά `make up`. |
+| το `make init` ή το `make card` γράφει «deploy.toml has problems» | Διόρθωσε όσα γράφει, στη θέση που λέει (π.χ. `car.wifi`), και ξανά. Δεν έχει αλλάξει τίποτα. |
+| το `make init` γράφει «deploy.toml changes these values» | Το `server/.env` είχε αλλάξει με το χέρι. Αν το `deploy.toml` είναι σωστό, απάντησε `y` και `make up`. |
+| το `make card` γράφει «exists already» | Η συσκευή υπάρχει ήδη στον server. Με `y` παίρνει νέο token και η παλιά κάρτα σταματά να στέλνει. |
 | το `make init` δεν βρίσκει IP | Το Tailscale δεν τρέχει στον server: `sudo tailscale up` και ξανά `make init`. |
 | μετά από επανεκκίνηση του server το stack δεν ανεβαίνει | Το Docker ξεκίνησε πριν από το Tailscale. Το `make init` προσφέρει ένα drop-in που το διορθώνει: τρέξε το ξανά και απάντησε «ναι». |
 | ένα migration απέτυχε στη μέση | [CUSTOMIZE §7](CUSTOMIZE.md#7-συντήρηση-της-βάσης). |

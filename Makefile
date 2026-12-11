@@ -20,13 +20,14 @@ define todo
 	@echo "make $@: not implemented yet (milestone $(1))." >&2; exit 2
 endef
 
-.PHONY: help deps init up down update restart-app logs ps psql backup https-ca deploy-node \
+.PHONY: help deps init up down update restart-app logs ps psql backup https-ca deploy-node card doctor \
         test e2e-node e2e e2e-outage e2e-clock e2e-server test-ui screenshots test-image \
         image dist lint
 
 help:
 	@echo "mikethefreak telemetry v$(VERSION)"
-	@echo "Operations : init up down update restart-app logs ps psql backup https-ca deploy-node HOST=<pi>"
+	@echo "Setup      : init up card BOOT=<bootfs> doctor [PI=<pi>]"
+	@echo "Operations : down update restart-app logs ps psql backup https-ca deploy-node HOST=<pi>"
 	@echo "Tests      : test e2e-node e2e e2e-outage e2e-clock e2e-server test-ui screenshots test-image"
 	@echo "Deliverable: image dist"
 	@echo "Process    : lint deps"
@@ -35,8 +36,14 @@ deps: ## install pinned Python dev/test dependencies
 	$(PY) -m pip install --break-system-packages -q -r requirements-dev.txt
 
 # ---------------------------------------------------------------- operations
-init: ## prepare the host: TS_BIND_IP, secrets in server/.env, data dir owners, docker drop-in
+init: ## prepare the host: TS_BIND_IP, server/.env (from deploy.toml if present) with secrets, data dir owners, docker drop-in
 	server/scripts/init-host.sh $(ARGS)
+card: ## new device token + the Pi's mikethefreak.toml from deploy.toml: make card BOOT=/media/$USER/bootfs (or OUT=file)
+	@if [ -n "$(BOOT)" ]; then $(PY) scripts/deploy.py card --boot "$(BOOT)" $(ARGS); \
+	elif [ -n "$(OUT)" ]; then $(PY) scripts/deploy.py card --out "$(OUT)" $(ARGS); \
+	else echo "usage: make card BOOT=/media/\$$USER/bootfs   (or OUT=./mikethefreak.toml)" >&2; exit 2; fi
+doctor: ## is everything healthy? server, ports, containers, Pi last seen, disk, backups (PI=<pi> also asks the Pi)
+	@$(PY) scripts/doctor.py $(if $(PI),--pi "$(PI)")
 up: ## build and start the stack, wait until healthy
 	@test -f "$(MTF_ENV_FILE)" || { echo "no $(MTF_ENV_FILE): run make init first" >&2; exit 1; }
 	$(COMPOSE) up -d --build --wait --wait-timeout 300
@@ -67,7 +74,7 @@ deploy-node: ## update the Pi over Tailscale SSH: make deploy-node HOST=mikethef
 # S0 unit: every Python test tree that exists so far (contract, sim, server, node).
 # node/ and server/ each have their own conftest.py helpers: one pytest process per tree
 # listed explicitly (no wildcard): a missing tree must fail, not be skipped silently
-UNIT_DIRS := tests/contract tests/dist sim node
+UNIT_DIRS := tests/contract tests/dist tests/deploy sim node
 test:
 	$(PY) -m pytest -q $(UNIT_DIRS)
 	$(PY) -m pytest -q server

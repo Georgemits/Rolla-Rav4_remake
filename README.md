@@ -65,7 +65,7 @@ flowchart LR
 | στήσω όλο το σύστημα γρήγορα | [docs/QUICKSTART.md](docs/QUICKSTART.md) |
 | ετοιμάσω την κάρτα SD του Pi | [docs/INSTALL_PI.md](docs/INSTALL_PI.md) |
 | τοποθετήσω το Pi στο αυτοκίνητο | [docs/INSTALL_CAR.md](docs/INSTALL_CAR.md) |
-| λύσω ένα πρόβλημα | [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) |
+| λύσω ένα πρόβλημα | `make doctor`, μετά [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) |
 | τρέξω τα τεστ / τους προσομοιωτές | [docs/TESTING.md](docs/TESTING.md) |
 | καταλάβω πώς είναι φτιαγμένο | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | το αλλάξω (νέο PID, κανόνας, κάρτα, χρώμα, HTTPS, Grafana) | [docs/CUSTOMIZE.md](docs/CUSTOMIZE.md) |

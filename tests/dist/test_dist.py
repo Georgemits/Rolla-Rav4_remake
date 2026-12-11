@@ -28,7 +28,8 @@ def make_zip(d: Path, files: dict[str, str]) -> None:
 
 def test_scan_passes_clean_dir_with_examples(tmp_path):
     make_zip(tmp_path, {"p/node/mikethefreak.toml.example": 'authkey = "tskey-auth-..."\n',
-                        "p/node/config.example.toml": "token = '...'\n", "p/README.md": "hi"})
+                        "p/node/config.example.toml": "token = '...'\n", "p/README.md": "hi",
+                        "p/deploy.example.toml": 'tailscale_authkey = ""\n'})
     (tmp_path / "RELEASE_NOTES.md").write_text("notes")
     r = scan(tmp_path)
     assert r.returncode == 0, r.stderr
@@ -39,6 +40,7 @@ def test_scan_passes_clean_dir_with_examples(tmp_path):
     ({"p/server/.env": "POSTGRES_PASSWORD=x"}, "SECRET FILE"),
     ({"p/node/config.toml": "[server]"}, "SECRET FILE"),
     ({"p/mikethefreak.toml": "[tailscale]"}, "SECRET FILE"),
+    ({"p/deploy.toml": "[car]"}, "SECRET FILE"),
     ({"p/id.txt": "-----BEGIN OPENSSH " + "PRIVATE KEY-----\nabc\n"}, "SECRET VALUE"),  # split like FAKE_KEY
 ])
 def test_scan_fails_on_secrets_inside_the_zip(tmp_path, files, why):

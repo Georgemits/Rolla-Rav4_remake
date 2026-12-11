@@ -15,7 +15,7 @@ DIST="${DIST_DIR:-$ROOT/dist}"
 
 # tskey- followed by a real-looking key; any PEM private key; secret files by name
 KEY_RE='tskey-(auth|api|client)-[A-Za-z0-9]{6,}|-----BEGIN [A-Z ]*PRIVATE KEY-----'
-NAME_RE='(^|/)(\.env|config\.toml|mikethefreak\.toml|[^/]*\.authkey|[^/]*\.key)$'
+NAME_RE='(^|/)(\.env|deploy\.toml|config\.toml|mikethefreak\.toml|[^/]*\.authkey|[^/]*\.key)$'
 
 scan() {
   local dir="$1" bad=0 f tmp

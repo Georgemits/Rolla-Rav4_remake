@@ -4,6 +4,10 @@
 HTTPS, Grafana, συντήρηση της βάσης. Πώς δένουν τα κομμάτια μεταξύ τους εξηγείται στο
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
+Ρυθμίσεις χωρίς κώδικα (θύρες, όνομα server, ntfy topic, Telegram, HTTPS, Grafana, Wi-Fi του Pi) αλλάζουν
+στο `deploy.toml`: μετά `make init` και `make up` για τον server, `make card` για νέα κάρτα. Το
+`make doctor` λέει αν το `deploy.toml` και το `server/.env` διαφέρουν.
+
 Μετά από κάθε αλλαγή:
 ```
 make test          # unit tests (sim, node, contract, server)
@@ -117,8 +121,8 @@ class Pushover(Notifier):
 `worker` στο `server/compose.yaml` και στο `server/.env.example`. Κάθε κανάλι κρατάει δική του κατάσταση:
 αν το ένα αποτύχει, ξαναδοκιμάζεται μόνο αυτό.
 
-**Telegram:** υπάρχει έτοιμο. Φτιάξε bot με τον @BotFather, βρες το chat id σου και βάλε στο `.env`
-`TELEGRAM_BOT_TOKEN=…` και `TELEGRAM_CHAT_ID=…`, μετά `make up`. Με κενές τιμές είναι κλειστό. Το bot
+**Telegram:** υπάρχει έτοιμο. Φτιάξε bot με τον @BotFather, βρες το chat id σου και βάλε στο `deploy.toml`
+`telegram_bot_token` και `telegram_chat_id` (ή στο `.env`: `TELEGRAM_BOT_TOKEN=…`, `TELEGRAM_CHAT_ID=…`), μετά `make init` και `make up`. Με κενές τιμές είναι κλειστό. Το bot
 χρειάζεται internet, άρα ο server πρέπει να βγαίνει προς `api.telegram.org`. Το ntfy μένει μέσα στο tailnet.
 
 <a id="https"></a>
@@ -128,7 +132,7 @@ class Pushover(Notifier):
 Στο απλό HTTP μέσα στο tailnet όλα δουλεύουν, γιατί το WireGuard ήδη κρυπτογραφεί. Αυτό που κερδίζεις με το
 HTTPS είναι ο service worker: η εφαρμογή ανοίγει ακόμα και χωρίς σύνδεση, και ενημερώνεται μόνη της.
 
-1. Στο `server/.env`: `MTF_HTTPS=1`. Αν θέλεις, βάλε και `MTF_HTTPS_HOST=` με το MagicDNS όνομα του
+1. Στο `deploy.toml`: `https = true` και `make init` (ή στο `server/.env`: `MTF_HTTPS=1`). Αν θέλεις, βάλε και `https_host` (`MTF_HTTPS_HOST`) με το MagicDNS όνομα του
    server (π.χ. `server.tailnet-name.ts.net`). Αν το αφήσεις κενό, χρησιμοποιείται η IP του tailnet.
    Η θύρα είναι η `HTTPS_PORT` (8443).
 2. `make up`. Ο Caddy φτιάχνει δική του αρχή πιστοποίησης (CA) στο `${DATA_DIR}/caddy`.
@@ -150,7 +154,7 @@ tailnet.
 
 ## 6. Grafana (προαιρετικό)
 
-1. Στο `server/.env`: `COMPOSE_PROFILES=grafana`, και `make up`.
+1. Στο `deploy.toml`: `grafana = true` και `make init` (ή στο `server/.env`: `COMPOSE_PROFILES=grafana`), και `make up`.
 2. Άνοιξε `http://<IP του server στο tailnet>:3000`. Χρήστης `admin`, κωδικός ο `GRAFANA_ADMIN_PASSWORD`
    του `.env`.
 3. Το dashboard «mikethefreak's Corolla» είναι έτοιμο: στροφές/ταχύτητα, θερμοκρασίες, μπαταρία, trims,
