@@ -27,7 +27,7 @@
 | `hostname` | όνομα στο tailnet, π.χ. `mikethefreak-pi` |
 | `timezone` | `Europe/Athens` |
 | `[[wifi]]` | ένα μπλοκ για κάθε δίκτυο: `ssid`, `psk` (κωδικός, 8–63 χαρακτήρες, ή `""` για ανοιχτό δίκτυο), `priority` (μεγαλύτερο = προτιμάται) |
-| `[tailscale] authkey` | το κλειδί `tskey-auth-…` (pre-approved, όχι reusable, tag `tag:car`) |
+| `[tailscale] authkey` | το κλειδί `tskey-auth-…` (pre-approved, όχι reusable, tag `tag:car`) φτιάξ' το **λίγο πριν την πρώτη εκκίνηση**: λήγει (το πολύ σε 90 μέρες). Χρειάζεται μόνο μία φορά· μετά το Pi μένει στο tailnet χωρίς λήξη |
 | `[server] host` | το όνομα του server στο tailnet (MagicDNS), π.χ. `mike-server` |
 | `[server] token` | το token από το `server/scripts/create-device.sh` |
 | `[obd] name_hints`, `pin` | αφήσε τα όπως είναι για το Vgate iCar2 (PIN `1234`) |
