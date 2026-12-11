@@ -13,7 +13,7 @@ older entry then points to the newer.
 | Worker: trips, fuel, rules, notifications | D-012, D-013, D-020, D-021 |
 | App (PWA) | D-019, D-021, D-024 |
 | Optional parts: Grafana, HTTPS, Bluetooth emulator | D-022 |
-| Releases | D-023 |
+| Releases | D-023, D-025 |
 
 ## D-001 · 2026-12-10 · Python dev/test dependencies installed into the system interpreter
 - **Decision:** `requirements-dev.txt` (pinned) is installed with `make deps` into the interpreter that runs `python3 -m pytest` (CI calls `python3` directly). Runtime images and the Pi venv pin their own requirements.
@@ -167,3 +167,8 @@ older entry then points to the newer.
 - **Decision:** Ρυθμίσεις → Εμφάνιση offers a fixed palette (`server/web/src/lib/theme.ts`: purple, the UI mockup's default, plus blue, teal, pink, silver). The choice is stored on the server (`GET/PUT /api/ui`, table `ui_settings` key → jsonb, migration 006), so every device shows the same colour. The server stores only the id and refuses unknown ids (422, Greek message). localStorage caches the last id the server returned, and an inline script in `app.html` sets `--accent` from it before the first paint. On start-up the app asks the server and applies its answer. In demo mode nothing is sent to the server. Gauges, sparklines and the trip chart take the colour from one reactive value, not hard-coded hex.
 - **Alternatives:** localStorage only (the first version; each device would differ, rejected by the user, who asked for it to be server-based); a free colour picker (any colour could clash with the status colours or be unreadable under the dark button text); a light theme (not asked for).
 - **Why:** one choice for all of Mike's devices. The cache avoids a purple flash on every start, and the server stays the authority. Tests keep the three copies of the palette (theme.ts, app.html, ui.py) in step, and check WCAG AA contrast for every colour. The CUSTOMIZE example migrations moved to 007/008 because 006 is now taken.
+
+## D-025 · 2026-12-11 · Release 0.3.0, fresh repository
+- **Version 0.3.0:** the accent colour (D-024) is a user-visible feature with a migration, so this is a minor bump. Annotated tag `v0.3.0` on the release commit, with the CHANGELOG section as its message. Pushing it builds the Pi image on GitHub (image.yml, `v*` tags) and attaches it to the release.
+- **Fresh repository:** the project starts again from one initial commit. The build history and its tags v0.1.0/v0.2.0 are not part of it, so v0.3.0 is the first tag here and the first release with a Pi image.
+- **Upgrade from 0.2.0:** `make update` on the server (migration 006 only adds the `ui_settings` table). The node code did not change.
