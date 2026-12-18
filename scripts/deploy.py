@@ -41,7 +41,8 @@ NAME_HINTS = ["OBDII", "V-LINK", "iCar2"]
 HOST_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$")
 TOPIC_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 # the example's own placeholders: a card written with them would never get online
-PLACEHOLDER_PSK = {"ο-κωδικός-του-hotspot", "ο-κωδικός-του-σπιτιού"}
+# the examples' passwords (the Greek ones: older copies of deploy.example.toml)
+PLACEHOLDER_PSK = {"hotspot-password", "home-password", "ο-κωδικός-του-hotspot", "ο-κωδικός-του-σπιτιού"}
 
 
 class Invalid(ValueError):

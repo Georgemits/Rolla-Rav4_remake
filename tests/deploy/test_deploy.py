@@ -24,7 +24,7 @@ TOKEN = "f00d" * 16
 def filled(**subs) -> str:
     """The example with real-looking values (what a user writes), then `subs` as regex → replacement."""
     t = (EXAMPLE.replace('tailscale_authkey = ""', f'tailscale_authkey = "{AUTHKEY}"')
-         .replace("ο-κωδικός-του-hotspot", "hotspot-pass-1").replace("ο-κωδικός-του-σπιτιού", "home-pass-22"))
+         .replace("hotspot-password", "hotspot-pass-1").replace("home-password", "home-pass-22"))
     for pat, rep in subs.items():
         t, n = re.subn(pat, rep, t, flags=re.M)
         assert n, pat
@@ -141,7 +141,7 @@ def test_card_passes_the_pis_own_validation_with_the_same_values():
     assert (s.hostname, s.server_host, s.ingest_port, s.token, s.authkey) == (
         "mikethefreak-pi", "mike-server", 8081, TOKEN, AUTHKEY)
     assert [(w["ssid"], w["psk"], w["priority"]) for w in s.wifi] == [
-        ("iPhone του Mike", "hotspot-pass-1", 10), ("home", "home-pass-22", 20)]
+        ("Mike's iPhone", "hotspot-pass-1", 10), ("home", "home-pass-22", 20)]
     assert s.obd["mode"] == "synthetic" and s.obd["pin"] == "1234"
 
 
@@ -149,15 +149,15 @@ def test_card_is_scrubbed_by_the_pi_after_first_boot():
     """The Pi replaces every secret it applied with "applied": that must work on a card this tool wrote."""
     fb = deploy.firstboot()
     text = deploy.render_card(deploy.parse(filled()), TOKEN)
-    out = fb.scrub(text, {"psk:iPhone του Mike", "psk:home", "authkey", "token"})
+    out = fb.scrub(text, {"psk:Mike's iPhone", "psk:home", "authkey", "token"})
     assert AUTHKEY not in out and TOKEN not in out and "hotspot-pass-1" not in out
     assert fb.validate(out, Path("/usr/share/zoneinfo")).pending_secrets() == []
 
 
 @pytest.mark.parametrize("subs,why", [
     ({r'^tailscale_authkey = .*$': 'tailscale_authkey = ""'}, "tailscale_authkey is empty"),
-    ({r"hotspot-pass-1": "ο-κωδικός-του-hotspot"}, "still the example's text"),
-    ({r"hotspot-pass-1": "short"}, "the Pi would refuse this card: wifi 'iPhone του Mike': password must be 8–63"),
+    ({r"hotspot-pass-1": "hotspot-password"}, "still the example's text"),
+    ({r"hotspot-pass-1": "short"}, "the Pi would refuse this card: wifi \"Mike's iPhone\": password must be 8–63"),
     ({r'^hostname = "mikethefreak-pi"': 'hostname = "Mike_Pi"'}, "the Pi would refuse this card: hostname"),
     ({r'^timezone = "Europe/Athens"': 'timezone = "Europe/Atlantis"'}, "unknown timezone"),
     ({r'^tailscale_authkey = .*$': 'tailscale_authkey = "abc"'}, "must start with tskey-"),

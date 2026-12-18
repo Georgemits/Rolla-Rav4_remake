@@ -1,47 +1,47 @@
-# mikethefreak — όλες οι ρυθμίσεις του στησίματος σε ένα αρχείο.
+# mikethefreak: every setting for the installation in one file.
 #
-#   cp deploy.example.toml deploy.toml && chmod 600 deploy.toml   # και συμπλήρωσε
+#   cp deploy.example.toml deploy.toml && chmod 600 deploy.toml   # then fill it in
 #   make init                                  # [server] + [notify] → server/.env
-#   make card BOOT=/media/$USER/bootfs         # [car] + νέο token συσκευής → mikethefreak.toml στην κάρτα
+#   make card BOOT=/media/$USER/bootfs         # [car] + a new device token → mikethefreak.toml on the card
 #
-# Το deploy.toml έχει κωδικούς: δεν μπαίνει ποτέ στο git (είναι στο .gitignore).
-# Ό,τι λείπει παίρνει την προεπιλογή που φαίνεται εδώ. Μία ρύθμιση ανά γραμμή.
+# deploy.toml holds passwords: it never goes into git (it is in .gitignore).
+# Anything left out takes the default shown here. One setting per line.
 
 [server]
-name = "mike-server"              # το όνομα του server στο tailnet (MagicDNS)
-data_dir = "/srv/mikethefreak"    # βάση, backups, ntfy, Caddy
-ui_port = 8080                    # η εφαρμογή + /api            → κινητό / laptop
-ingest_port = 8081                # μόνο POST /ingest            → το Pi (tag:car)
-ntfy_port = 8082                  # ειδοποιήσεις                 → κινητό
-grafana = false                   # true: και Grafana (docs/CUSTOMIZE.md §6)
+name = "mike-server"              # the server's name on the tailnet (MagicDNS)
+data_dir = "/srv/mikethefreak"    # database, backups, ntfy, Caddy
+ui_port = 8080                    # the app + /api               → phone / laptop
+ingest_port = 8081                # only /ingest (+ /ingest/status) → the Pi (tag:car)
+ntfy_port = 8082                  # notifications                → phone
+grafana = false                   # true: Grafana as well (docs/CUSTOMIZE.md §6)
 grafana_port = 3000
-https = false                     # true: και HTTPS με δική του αρχή πιστοποίησης (docs/CUSTOMIZE.md §5)
+https = false                     # true: HTTPS as well, with its own certificate authority (docs/CUSTOMIZE.md §5)
 https_port = 8443
-https_host = ""                   # κενό = η IP του Tailscale
+https_host = ""                   # empty = the Tailscale IP
 
 [notify]
-ntfy_topic = "corolla"            # γράψου σε αυτό στην εφαρμογή ntfy
-telegram_bot_token = ""           # προαιρετικά: και Telegram (και τα δύο ή κανένα)
+ntfy_topic = "corolla"            # subscribe to this in the ntfy app
+telegram_bot_token = ""           # optional: Telegram as well (both or neither)
 telegram_chat_id = ""
 
 [car]
-hostname = "mikethefreak-pi"      # το όνομα του Pi στο tailnet· και το όνομα της συσκευής στον server
+hostname = "mikethefreak-pi"      # the Pi's name on the tailnet; also the device's name on the server
 timezone = "Europe/Athens"
-# Tailscale admin → Settings → Keys: Pre-approved, ΟΧΙ Reusable, tag:car.
-# Φτιάξ' το λίγο πριν το `make card`: λήγει. Το `make card` το σβήνει από εδώ αφού το γράψει στην κάρτα.
+# Tailscale admin → Settings → Keys: Pre-approved, NOT Reusable, tag:car.
+# Make it shortly before `make card`: it expires. `make card` deletes it from here once it is on the card.
 tailscale_authkey = ""
 obd_pin = "1234"                  # Vgate iCar2
-obd_mode = "bluetooth"            # "synthetic": δοκιμή στο γραφείο χωρίς αυτοκίνητο (docs/TESTING.md, H1)
-obd_mac = ""                      # προαιρετικό: συγκεκριμένος adapter (αλλιώς αυτόματο pairing)
-ssh_key = ""                      # προαιρετικό: δημόσιο κλειδί SSH (το Tailscale SSH δουλεύει ούτως ή άλλως)
+obd_mode = "bluetooth"            # "synthetic": test at the desk without a car (docs/TESTING.md, H1)
+obd_mac = ""                      # optional: one specific adapter (otherwise automatic pairing)
+ssh_key = ""                      # optional: an SSH public key (Tailscale SSH works either way)
 
-# Ένα μπλοκ για κάθε δίκτυο. Μεγαλύτερο priority = προτιμάται όταν υπάρχουν και τα δύο.
+# One block per network. Higher priority = preferred when both are in range.
 [[car.wifi]]
-ssid = "iPhone του Mike"
-psk = "ο-κωδικός-του-hotspot"
+ssid = "Mike's iPhone"
+psk = "hotspot-password"
 priority = 10
 
 [[car.wifi]]
 ssid = "home"
-psk = "ο-κωδικός-του-σπιτιού"
+psk = "home-password"
 priority = 20

@@ -1,82 +1,82 @@
-# Όταν κάτι δεν δουλεύει
+# When something doesn't work
 
-Ξεκίνα πάντα από το `make doctor` στον server: ελέγχει όλο το σύστημα και για κάθε ❌ γράφει τι να κάνεις
-και ποια ενότητα εδώ το εξηγεί. Τα ίδια φαίνονται και στην εφαρμογή, **Υγεία → Σύστημα** (μόνο ανάγνωση):
-ο server ανά 5 λεπτά, η τελευταία κατάσταση που έστειλε το Pi, και τα πρόσφατα σφάλματα.
+Always start with `make doctor` on the server: it checks the whole system, and for each ❌ it says what to do
+and which section here explains it. The app shows the same things under **Υγεία → Σύστημα** (Health → System, read-only):
+the server every 5 minutes, the last status the Pi sent, and recent errors.
 
 ```sh
-make doctor                       # server, θύρες, containers, πότε έστειλε το Pi, δίσκος, backup
-make doctor PI=mikethefreak-pi    # από laptop στο tailnet: ρωτάει και το ίδιο το Pi (mtf-node status)
-tailscale ssh mtf@mikethefreak-pi mtf-node status    # μόνο το Pi, αναλυτικά
+make doctor                       # server, ports, containers, when the Pi last reported, disk, backup
+make doctor PI=mikethefreak-pi    # from a laptop on the tailnet: also asks the Pi itself (mtf-node status)
+tailscale ssh mtf@mikethefreak-pi mtf-node status    # the Pi only, in detail
 ```
 
-Από το iPhone η εφαρμογή Tailscale δεν έχει γραμμή εντολών: χρησιμοποίησε μια εφαρμογή SSH (π.χ. Termius)
-προς `mtf@mikethefreak-pi`, με το Tailscale ανοιχτό.
+On the iPhone, the Tailscale app has no command line: use an SSH app (e.g. Termius)
+to `mtf@mikethefreak-pi`, with Tailscale on.
 
-## 1. Πρώτη εκκίνηση του Pi
+## 1. First boot of the Pi
 
-| Αν… | Τότε |
+| If… | Then |
 |---|---|
-| το Pi δεν εμφανίζεται στο Tailscale | Βάλε την κάρτα στον υπολογιστή και διάβασε το `mikethefreak-firstboot.log` στο `bootfs`: γράφει ποιο βήμα απέτυχε. Συνήθως είναι λάθος κωδικός Wi-Fi ή authkey που δεν είναι pre-approved, έχει ήδη χρησιμοποιηθεί ή έχει λήξει (Tailscale admin → Settings → Keys: φτιάξε νέο και γράψ' το στο toml). |
-| σε αργό hotspot το πρώτο `tailscale up` απέτυχε | Φυσιολογικό: το κλειδί κρατιέται και η επόμενη εκκίνηση ξαναδοκιμάζει. |
-| τα μυστικά στο `mikethefreak.toml` δεν έγιναν `"applied"` | Κάποιο βήμα απέτυχε, και τα μυστικά δεν σβήνονται μέχρι να πετύχει. Διόρθωσε το toml και ξαναβάλε την κάρτα. |
-| άλλαξα Wi-Fi και δεν το βλέπει | Πρόσθεσε ή άλλαξε ένα μπλοκ `[[wifi]]` στο toml (τα υπόλοιπα `"applied"` μένουν όπως είναι). Εφαρμόζεται στην επόμενη εκκίνηση. |
+| the Pi doesn't show up in Tailscale | Put the card in your computer and read `mikethefreak-firstboot.log` on `bootfs`: it says which step failed. Usually it is a wrong Wi-Fi password, or an authkey that is not pre-approved, was already used, or has expired (Tailscale admin → Settings → Keys: make a new one and write it in the toml). |
+| on a slow hotspot the first `tailscale up` failed | Normal: the key is kept and the next boot tries again. |
+| the secrets in `mikethefreak.toml` did not become `"applied"` | A step failed, and the secrets are not erased until it succeeds. Fix the toml and put the card back. |
+| I changed Wi-Fi and it doesn't see it | Add or change a `[[wifi]]` block in the toml (the other `"applied"` ones stay as they are). It applies on the next boot. |
 
-Λεπτομέρειες: [INSTALL_PI](INSTALL_PI.md).
+Details: [INSTALL_PI](INSTALL_PI.md).
 
-## 2. Αντάπτορας OBD και αυτοκίνητο
+## 2. OBD adapter and car
 
-| `mtf-node status` | Τι σημαίνει / τι κάνεις |
+| `mtf-node status` | What it means / what to do |
 |---|---|
-| `OBD : pairing` | Ο αντάπτορας δεν βρέθηκε: είναι στην πρίζα, κλειδί στο ON; Μήπως είναι ακόμα συνδεδεμένο το Car Scanner στο κινητό; Ο αντάπτορας δέχεται μία σύνδεση τη φορά. Το όνομά του πρέπει να ταιριάζει με τα `name_hints` (`OBDII`, `V-LINK`, `iCar2`). |
-| η σύζευξη αποτυγχάνει | `sudo mtf-pair-obd` στο Pi για νέα σύζευξη (PIN `1234`). |
-| `OBD : no-ecu` | Ο αντάπτορας απαντά, το αυτοκίνητο όχι: κλειδί στο **ON** (όχι ACC) ή βάλε μπρος. |
-| `supported=` κενό | Το ECU δεν δήλωσε μετρήσεις: ξαναδοκίμασε με τη μηχανή αναμμένη. |
-| `Sampling` δεν ανεβαίνει | `journalctl -u mtf-node -e` στο Pi. |
-| δεν δουλεύει ούτε με το Car Scanner | Πρόβλημα στην πρίζα OBD ή στον αντάπτορα: η ακίδα 7 (K-line) πρέπει να υπάρχει. Δες [INSTALL_CAR §1](INSTALL_CAR.md#1-η-πρίζα-obd). |
-| το Pi μένει αναμμένο με σβηστή μηχανή | Η πρίζα του αναπτήρα έχει ρεύμα μόνιμα: θα αδειάσει τη μπαταρία. Χρειάζεται πρίζα που κλείνει με το κλειδί. Ποτέ ρεύμα από την ακίδα 16 του OBD. |
+| `OBD : pairing` | The adapter was not found: is it plugged in, key at ON? Is Car Scanner on the phone maybe still connected? The adapter accepts one connection at a time. Its name must match the `name_hints` (`OBDII`, `V-LINK`, `iCar2`). |
+| pairing fails | `sudo mtf-pair-obd` on the Pi to pair again (PIN `1234`). |
+| `OBD : no-ecu` | The adapter answers, the car doesn't: key at **ON** (not ACC), or start the engine. |
+| `supported=` empty | The ECU reported no measurements: try again with the engine running. |
+| `Sampling` doesn't go up | `journalctl -u mtf-node -e` on the Pi. |
+| it doesn't work with Car Scanner either | A problem with the OBD port or the adapter: pin 7 (K-line) must be there. See [INSTALL_CAR §1](INSTALL_CAR.md#1-the-obd-port). |
+| the Pi stays on with the engine off | The lighter socket has power all the time: it will drain the battery. You need a socket that switches off with the key. Never take power from OBD pin 16. |
 
-## 3. Ανέβασμα δεδομένων
+## 3. Data upload
 
-| `mtf-node status` | Τι σημαίνει / τι κάνεις |
+| `mtf-node status` | What it means / what to do |
 |---|---|
-| `Upload` αποτυγχάνει, χωρίς δίκτυο | Φυσιολογικό: τα δείγματα μένουν στο `Buffer` και ανεβαίνουν μόλις βρει Wi-Fi ή hotspot. |
-| `HTTP 401` | Λάθος token. Στον server: `server/scripts/rotate-token.sh mikethefreak-pi`, και το νέο token στο `[server] token` του toml. |
-| timeout | Το Pi δεν φτάνει στη θύρα 8081 του server. Έλεγξε το ACL του Tailscale (`tag:car` → `tcp:8081`) και ότι ο server τρέχει (`make ps`). |
-| `Clock : NOT synced` | Δεν υπάρχει ακόμα internet. Τα δείγματα κρατιούνται και παίρνουν σωστή ώρα μόλις συγχρονιστεί το ρολόι. |
-| `State : ATTENTION` αμέσως μετά το κλειδί | Μέχρι να βρει δίκτυο, το «clock not synced» είναι φυσιολογικό. |
-| η διαδρομή δεν φαίνεται στην εφαρμογή | Μια διαδρομή κλείνει 5′ μετά το τελευταίο δείγμα. Μετά από κάθε διαδρομή, άφησε το Pi να βρει Wi-Fi, και περίμενε 1–2 λεπτά. |
+| `Upload` fails, no network | Normal: samples stay in the `Buffer` and upload as soon as it finds Wi-Fi or a hotspot. |
+| `HTTP 401` | Wrong token. On the server: `server/scripts/rotate-token.sh mikethefreak-pi`, and put the new token in `[server] token` in the toml. |
+| timeout | The Pi can't reach port 8081 on the server. Check the Tailscale ACL (`tag:car` → `tcp:8081`) and that the server is running (`make ps`). |
+| `Clock : NOT synced` | No internet yet. Samples are kept and get the right time as soon as the clock syncs. |
+| `State : ATTENTION` right after turning the key | Until it finds a network, "clock not synced" is normal. |
+| the trip doesn't show in the app | A trip closes 5′ after the last sample. After each trip, let the Pi find Wi-Fi, and wait 1–2 minutes. |
 
 ## 4. Server
 
-| Αν… | Τότε |
+| If… | Then |
 |---|---|
-| ένα container δεν είναι `healthy` | `make logs` για να δεις γιατί, μετά `make up`. |
-| το `make init` ή το `make card` γράφει «deploy.toml has problems» | Διόρθωσε όσα γράφει, στη θέση που λέει (π.χ. `car.wifi`), και ξανά. Δεν έχει αλλάξει τίποτα. |
-| το `make init` γράφει «deploy.toml changes these values» | Το `server/.env` είχε αλλάξει με το χέρι. Αν το `deploy.toml` είναι σωστό, απάντησε `y` και `make up`. |
-| το `make card` γράφει «exists already» | Η συσκευή υπάρχει ήδη στον server. Με `y` παίρνει νέο token και η παλιά κάρτα σταματά να στέλνει. |
-| στο Σύστημα: «Δεν υπάρχει ακόμα αναφορά» ή «σταμάτησε;» | Ο timer του `make doctor` δεν τρέχει. `make init` (απάντησε «ναι» στον timer), ή `systemctl status mtf-doctor.timer`. |
-| στο Σύστημα: «Αυτό το Pi δεν στέλνει κατάσταση» | Το Pi έχει έκδοση πριν την 0.5.0: `make deploy-node HOST=mikethefreak-pi`. |
-| το `make init` δεν βρίσκει IP | Το Tailscale δεν τρέχει στον server: `sudo tailscale up` και ξανά `make init`. |
-| μετά από επανεκκίνηση του server το stack δεν ανεβαίνει | Το Docker ξεκίνησε πριν από το Tailscale. Το `make init` προσφέρει ένα drop-in που το διορθώνει: τρέξε το ξανά και απάντησε «ναι». |
-| ένα migration απέτυχε στη μέση | [CUSTOMIZE §7](CUSTOMIZE.md#7-συντήρηση-της-βάσης). |
-| θέλω backup | `make backup`. Restore με `server/scripts/restore.sh <αρχείο>`. |
+| a container is not `healthy` | `make logs` to see why, then `make up`. |
+| `make init` or `make card` says "deploy.toml has problems" | Fix what it lists, at the place it names (e.g. `car.wifi`), and run it again. Nothing has been changed. |
+| `make init` says "deploy.toml changes these values" | `server/.env` was edited by hand. If `deploy.toml` is right, answer `y` and run `make up`. |
+| `make card` says "exists already" | The device already exists on the server. With `y` it gets a new token and the old card stops sending. |
+| in Σύστημα (System): "Δεν υπάρχει ακόμα αναφορά" (No report yet) or "σταμάτησε;" (stopped?) | The `make doctor` timer isn't running. `make init` (answer "yes" to the timer), or `systemctl status mtf-doctor.timer`. |
+| in Σύστημα: "Αυτό το Pi δεν στέλνει κατάσταση" (This Pi doesn't send status) | The Pi has a version older than 0.5.0: `make deploy-node HOST=mikethefreak-pi`. |
+| `make init` can't find an IP | Tailscale isn't running on the server: `sudo tailscale up` and `make init` again. |
+| after a server reboot the stack doesn't come up | Docker started before Tailscale. `make init` offers a drop-in that fixes it: run it again and answer "yes". |
+| a migration failed halfway | [CUSTOMIZE §7](CUSTOMIZE.md#7-database-maintenance). |
+| I want a backup | `make backup`. Restore with `server/scripts/restore.sh <file>`. |
 
-## 5. Εφαρμογή στο κινητό
+## 5. Phone app
 
-| Αν… | Τότε |
+| If… | Then |
 |---|---|
-| «Δεν βρίσκω τον server. Είναι ανοιχτό το Tailscale;» | Άνοιξε το Tailscale στο κινητό και ξαναδοκίμασε. |
-| ανοίγει αλλά δεν δείχνει **Live** | Το αυτοκίνητο δεν στέλνει αυτή τη στιγμή: είναι σβηστό ή χωρίς δίκτυο. Οι διαδρομές φαίνονται κανονικά. |
-| θέλω να τη δω χωρίς αυτοκίνητο | `http://<server>:8080/?demo=1` (έξοδος με `?demo=0`). |
-| δεν έρχονται ειδοποιήσεις | Στην εφαρμογή ntfy: συνδρομή στο `http://<server>:8082/corolla`, με το Tailscale ανοιχτό. Έρχονται μόνο όταν **αλλάζει** η κατάσταση ενός ελέγχου. |
-| θέλω να δουλεύει και offline | Χρειάζεται HTTPS: [CUSTOMIZE §5](CUSTOMIZE.md#5-https-προαιρετικό). |
+| "Δεν βρίσκω τον server. Είναι ανοιχτό το Tailscale;" (Can't find the server. Is Tailscale on?) | Open Tailscale on the phone and try again. |
+| it opens but doesn't show **Live** | The car isn't sending right now: it is off or has no network. Trips show as usual. |
+| I want to see it without the car | `http://<server>:8080/?demo=1` (exit with `?demo=0`). |
+| notifications don't arrive | In the ntfy app: subscribe to `http://<server>:8082/corolla`, with Tailscale on. They only arrive when the state of a check **changes**. |
+| I want it to work offline too | It needs HTTPS: [CUSTOMIZE §5](CUSTOMIZE.md#5-https-optional). |
 
-## Χρήσιμα logs
+## Useful logs
 
-| Πού | Εντολή |
+| Where | Command |
 |---|---|
-| Pi: υπηρεσία | `journalctl -u mtf-node -e` |
-| Pi: πρώτη εκκίνηση | `journalctl -u mtf-firstboot` ή `mikethefreak-firstboot.log` στο `bootfs` |
-| Pi: πλήρης κατάσταση | `mtf-node status --json` |
+| Pi: service | `journalctl -u mtf-node -e` |
+| Pi: first boot | `journalctl -u mtf-firstboot` or `mikethefreak-firstboot.log` on `bootfs` |
+| Pi: full status | `mtf-node status --json` |
 | Server | `make logs`, `make ps` |

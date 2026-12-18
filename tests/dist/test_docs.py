@@ -25,8 +25,8 @@ def test_architecture_has_the_four_required_diagrams():
 
 def test_customize_covers_the_required_topics():
     t = text("docs/CUSTOMIZE.md")
-    for must in ("Νέο PID", "Νέος κανόνας", "Νέα κάρτα", "Νέο κανάλι ειδοποιήσεων", "MTF_HTTPS", "ESP32",
-                 "Bluetooth Classic", "ELMduino", "δεν μπαίνει στο tailnet"):
+    for must in ("New PID", "New rule", "New card", "New notification channel", "MTF_HTTPS", "ESP32",
+                 "Bluetooth Classic", "ELMduino", "does not join the tailnet"):
         assert must in t, must
 
 
@@ -83,7 +83,8 @@ def test_relative_links_and_anchors_resolve(doc):
 
 def test_the_checks_themselves_catch_drift(tmp_path):
     """The helpers must be able to fail: a slug, a missing anchor and an unknown make target."""
-    assert slug("5. HTTPS (προαιρετικό)") == "5-https-προαιρετικό"
+    assert slug("5. HTTPS (optional)") == "5-https-optional"
+    assert slug("5. HTTPS (προαιρετικό)") == "5-https-προαιρετικό"  # non-ASCII headings keep their letters
     assert "https" in anchors("docs/CUSTOMIZE.md")
     assert "nope" not in make_targets() and "update" in make_targets()
 

@@ -1,73 +1,73 @@
-# Τοποθέτηση στο αυτοκίνητο (Corolla 1.4 VVT-i, 2000)
+# Fitting it in the car (Corolla 1.4 VVT-i, 2000)
 
-## 1. Η πρίζα OBD
+## 1. The OBD port
 
-- Βρίσκεται **στην πλευρά του οδηγού, κάτω από το ταμπλό, πάνω από τα πεντάλ, αριστερά από την κολόνα του
-  τιμονιού**. Είναι λευκή, με 16 ακίδες.
-- Κοίτα με φακό ότι υπάρχουν ακίδες στις θέσεις **4, 5, 7 και 16**. Η 7 είναι η K-line (ISO 9141-2) που χρησιμοποιεί
-  αυτό το αυτοκίνητο· χωρίς αυτήν δεν γίνεται επικοινωνία.
+- It is **on the driver's side, under the dashboard, above the pedals, left of the steering
+  column**. It is white, with 16 pins.
+- Check with a torch that there are pins in positions **4, 5, 7 and 16**. Pin 7 is the K-line (ISO 9141-2) that
+  this car uses; without it there is no communication.
 
-## 2. Δοκιμή του αντάπτορα μόνου του (πριν από το Pi)
+## 2. Testing the adapter on its own (before the Pi)
 
-1. Βάλε το Vgate iCar2 στην πρίζα OBD, γύρνα το κλειδί στο **ON** (ή βάλε μπρος).
-2. Στο κινητό εγκατέστησε την εφαρμογή **Car Scanner**, κάνε σύζευξη Bluetooth με τον αντάπτορα (PIN **1234**)
-   και σύνδεση.
-3. Αν βλέπεις στροφές και θερμοκρασία ψυκτικού, ο αντάπτορας και το αυτοκίνητο είναι εντάξει.
-4. **Αποσύνδεσε** το Car Scanner και ξέχνα τη σύζευξη στο κινητό: ο αντάπτορας δέχεται μία σύνδεση τη φορά.
+1. Plug the Vgate iCar2 into the OBD port, turn the key to **ON** (or start the engine).
+2. On the phone install the **Car Scanner** app, pair with the adapter over Bluetooth (PIN **1234**)
+   and connect.
+3. If you see RPM and coolant temperature, the adapter and the car are fine.
+4. **Disconnect** Car Scanner and forget the pairing on the phone: the adapter accepts one connection at a time.
 
-## 3. Τροφοδοσία του Pi
+## 3. Powering the Pi
 
-- Από έναν **καλό φορτιστή USB-C αναπτήρα, τουλάχιστον 3 A / 15 W** (με PD, ακόμα καλύτερα) και καλό καλώδιο.
-- Έλεγξε ότι η πρίζα του αναπτήρα **κλείνει όταν βγάζεις το κλειδί** και ανοίγει στο ACC. Αν μένει πάντα
-  αναμμένη, το Pi θα αδειάζει τη μπαταρία.
-- **Ποτέ από την ακίδα 16 του OBD**: έχει πάντα ρεύμα και αδειάζει τη μπαταρία.
-- Το κόψιμο του ρεύματος με το κλειδί είναι ασφαλές: το σύστημα είναι μόνο για ανάγνωση και τα δεδομένα
-  γράφονται με ασφάλεια.
+- From a **good USB-C cigarette-lighter charger, at least 3 A / 15 W** (with PD, even better) and a good cable.
+- Check that the lighter socket **turns off when you remove the key** and turns on at ACC. If it stays
+  on all the time, the Pi will drain the battery.
+- **Never from OBD pin 16**: it always has power and drains the battery.
+- Cutting the power with the key is safe: the system is read-only and the data
+  is written safely.
 
-## 4. Πού μπαίνει
+## 4. Where it goes
 
-- **Ντουλαπάκι ή κάτω από κάθισμα**, όχι κάτω από το ταμπλό κοντά στα πεντάλ.
-- Θήκη που αερίζεται· για Pi 5 με ενεργή ψύξη ή θήκη-ψήκτρα (το ελληνικό καλοκαίρι το εσωτερικό ξεπερνά τους 60 °C).
-- Όχι σε άμεσο ήλιο (π.χ. πάνω στο ταμπλό).
-- Η απόσταση Bluetooth 1–2 m από την πρίζα OBD είναι μια χαρά.
-- Το καλώδιο περνά κατά μήκος των πλαστικών επενδύσεων με δεματικά, **ποτέ κοντά στα πεντάλ ή στην κολόνα του τιμονιού**.
+- **Glovebox or under a seat**, not under the dashboard near the pedals.
+- A ventilated case; for a Pi 5 with active cooling or a heatsink case (in a Greek summer the cabin goes above 60 °C).
+- Not in direct sun (e.g. on top of the dashboard).
+- A Bluetooth distance of 1–2 m from the OBD port is fine.
+- The cable runs along the plastic trim with cable ties, **never near the pedals or the steering column**.
 
-## 5. Ασφάλειες (για πληροφόρηση)
+## 5. Fuses (for information)
 
-- Η εσωτερική ασφαλειοθήκη είναι πίσω από το ντουλαπάκι αποθήκευσης στην πλευρά του οδηγού.
-- Η πρίζα του αναπτήρα έχει την ασφάλεια **«CIG» 15 A**, που τροφοδοτεί **και το σύστημα αερόσακων (SRS)**.
-  Μην αλλάζεις την ασφάλεια σε μεγαλύτερη.
-- Ένα «add-a-fuse» (ξεχωριστή παροχή) είναι προαιρετικό και δουλειά για ηλεκτρολόγο αυτοκινήτων· κοίτα
-  το διάγραμμα στο καπάκι της ασφαλειοθήκης.
+- The interior fuse box is behind the storage compartment on the driver's side.
+- The lighter socket is on the **"CIG" 15 A** fuse, which **also feeds the airbag system (SRS)**.
+  Don't replace the fuse with a bigger one.
+- An "add-a-fuse" (separate supply) is optional and a job for a car electrician; see
+  the diagram on the fuse box cover.
 
-## 6. Πρώτη διαδρομή
+## 6. First drive
 
-Τα πρώτα **~30 δευτερόλεπτα** μετά το κλειδί δεν καταγράφονται (εκκίνηση του Pi). Στην πρώτη φορά ο
-αντάπτορας κάνει σύζευξη μόνος του· περίμενε περίπου 1 λεπτό.
+The first **~30 seconds** after the key are not recorded (the Pi is booting). The first time, the
+adapter pairs by itself; wait about 1 minute.
 
-Από laptop με Tailscale:
+From a laptop with Tailscale:
 
 ```sh
 tailscale ssh mtf@mikethefreak-pi mtf-node status
 ```
 
-Πιο απλά από το iPhone: στην εφαρμογή, **Υγεία → Σύστημα** δείχνει τα ίδια (αντάπτορας, ρολόι, buffer,
-προβλήματα), όσο το Pi έχει δίκτυο. Χωρίς δίκτυο, ή για όλες τις λεπτομέρειες, με SSH: με το Tailscale
-ανοιχτό, σε μια εφαρμογή SSH όπως η Termius, σύνδεση στο `mtf@mikethefreak-pi` και εντολή `mtf-node status`. Την πρώτη φορά (και
-περιοδικά) το Tailscale ζητά επιβεβαίωση στον browser.
+Simpler from the iPhone: in the app, **Υγεία → Σύστημα** (Health → System) shows the same (adapter, clock, buffer,
+problems), as long as the Pi has a network. Without a network, or for all the details, use SSH: with Tailscale
+on, in an SSH app such as Termius, connect to `mtf@mikethefreak-pi` and run `mtf-node status`. The first time (and
+periodically) Tailscale asks for confirmation in the browser.
 
-| Έλεγχος | Σωστό | Αν όχι |
+| Check | Correct | If not |
 |---|---|---|
-| `OBD :` | `connected`, `adapter=ELM327 v…` (η απάντηση του αντάπτορα) | `pairing`: αντάπτορας στην πρίζα, κλειδί ON· `no-ecu`: κλειδί στο ON (όχι ACC)· `sudo mtf-pair-obd` για νέα σύζευξη |
-| `supported=` | κωδικοί PID, π.χ. `01,04,05,0C,0D,…` | αν είναι κενό, το ECU δεν απαντά: ξαναδοκίμασε με τη μηχανή αναμμένη |
-| `Sampling :` | ο αριθμός δειγμάτων ανεβαίνει, `last` πριν 0–2 s | `journalctl -u mtf-node -e` |
-| `Upload :` | `last OK` πριν λίγα δευτερόλεπτα (με Wi-Fi/hotspot) | χωρίς δίκτυο τα δείγματα μένουν στο `Buffer` και ανεβαίνουν αργότερα: φυσιολογικό |
-| `Clock :` | `synced` | χωρίς δίκτυο ακόμα δεν έχει συγχρονιστεί: φυσιολογικό, τα δείγματα διορθώνονται μετά |
-| `State :` | `OK` | οι γραμμές από κάτω λένε τι λείπει. Αμέσως μετά το κλειδί, χωρίς δίκτυο, `ATTENTION` με «clock not synced» είναι φυσιολογικό |
+| `OBD :` | `connected`, `adapter=ELM327 v…` (the adapter's reply) | `pairing`: adapter in the port, key ON; `no-ecu`: key at ON (not ACC); `sudo mtf-pair-obd` for a new pairing |
+| `supported=` | PID codes, e.g. `01,04,05,0C,0D,…` | if empty, the ECU is not answering: try again with the engine running |
+| `Sampling :` | the sample count goes up, `last` 0–2 s ago | `journalctl -u mtf-node -e` |
+| `Upload :` | `last OK` a few seconds ago (with Wi-Fi/hotspot) | without a network the samples stay in the `Buffer` and upload later: normal |
+| `Clock :` | `synced` | without a network it has not synced yet: normal, the samples are corrected later |
+| `State :` | `OK` | the lines below say what is missing. Right after the key, without a network, `ATTENTION` with "clock not synced" is normal |
 
-Μετά τη διαδρομή, στο σπίτι, η εφαρμογή (**Διαδρομές**) δείχνει τη διαδρομή μέσα σε 1–2 λεπτά από τη στιγμή
-που το Pi βρει Wi-Fi.
+After the drive, at home, the app's **Διαδρομές** (Trips) tab shows the trip within 1–2 minutes of the moment
+the Pi finds Wi-Fi.
 
-Αν κάτι από τα παραπάνω δεν ταιριάζει: [TROUBLESHOOTING](TROUBLESHOOTING.md#2-αντάπτορας-obd-και-αυτοκίνητο).
+If anything above does not match: [TROUBLESHOOTING](TROUBLESHOOTING.md#2-obd-adapter-and-car).
 
-> ⚠️ Μη χρησιμοποιείς την εφαρμογή ή το SSH ενώ οδηγείς.
+> ⚠️ Don't use the app or SSH while driving.

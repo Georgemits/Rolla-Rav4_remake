@@ -72,7 +72,7 @@ class Env:
         subprocess.run(["parted", "-s", str(self.disk), "mklabel", "msdos", "unit", "MiB", "mkpart", "primary",
                         "fat32", "4", "12", "mkpart", "primary", "ext4", "12", "30"], check=True)
         self.toml = self.boot / "mikethefreak.toml"
-        self.toml.write_text(EXAMPLE.replace("ο-κωδικός-του-hotspot", PSK1).replace("ο-κωδικός-του-σπιτιού", PSK2)
+        self.toml.write_text(EXAMPLE.replace("hotspot-password", PSK1).replace("home-password", PSK2)
                              .replace("tskey-auth-...", AUTHKEY).replace('token = "..."', f'token = "{TOKEN}"'))
 
     def run(self, *args, **env):
@@ -128,7 +128,7 @@ def test_first_boot_applies_everything_and_scrubs_secrets(env):
     files = sorted((env.root / "etc/NetworkManager/system-connections").glob("mtf-wifi-*.nmconnection"))
     assert len(files) == 2 and all(oct(f.stat().st_mode & 0o777) == "0o600" for f in files)
     texts = [f.read_text() for f in files]
-    hotspot = next(t for t in texts if "ssid=iPhone του Mike" in t)
+    hotspot = next(t for t in texts if "ssid=Mike's iPhone" in t)
     assert f"psk={PSK1}" in hotspot and "autoconnect-priority=10" in hotspot
     assert any(f"psk={PSK2}" in t and "autoconnect-priority=20" in t for t in texts)
     assert "nmcli connection reload" in calls
@@ -161,7 +161,7 @@ def test_first_boot_applies_everything_and_scrubs_secrets(env):
     d = tomllib.loads(new)
     assert [w["psk"] for w in d["wifi"]] == ["applied", "applied"]
     assert d["tailscale"]["authkey"] == "applied" and d["server"]["token"] == "applied"
-    assert "# mikethefreak — ρυθμίσεις" in new and d["wifi"][0]["ssid"] == "iPhone του Mike"
+    assert "# mikethefreak: the Pi's first-boot settings" in new and d["wifi"][0]["ssid"] == "Mike's iPhone"
     # log on the boot partition, without secrets
     log = (env.boot / "mikethefreak-firstboot.log").read_text()
     assert "first-boot configuration done" in log

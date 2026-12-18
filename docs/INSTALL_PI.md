@@ -1,91 +1,91 @@
-# Εγκατάσταση του Raspberry Pi
+# Installing the Raspberry Pi
 
-Το Pi δουλεύει μόνο του: παίρνει ρεύμα όταν γυρίζει το κλειδί, συνδέεται στον αντάπτορα OBD με Bluetooth,
-γράφει τα δεδομένα στην κάρτα και τα στέλνει στον server όταν βρει Wi-Fi (σπίτι ή hotspot κινητού).
+The Pi works on its own: it gets power when the key is turned, connects to the OBD adapter over Bluetooth,
+writes the data to the card and sends it to the server when it finds Wi-Fi (home or phone hotspot).
 
-## 1. Τι χρειάζεσαι
+## 1. What you need
 
-- Raspberry Pi 5 (ή 4) με θήκη με ψύξη (ανεμιστηράκι ή ψήκτρα: το καλοκαίρι το αυτοκίνητο ζεσταίνεται πολύ).
-- Κάρτα microSD 16 GB ή μεγαλύτερη, καλής ποιότητας (A1/A2).
-- Προαιρετικά: ρολόι πραγματικού χρόνου DS3231 (δες §6).
+- Raspberry Pi 5 (or 4) in a case with cooling (small fan or heatsink: in summer the car gets very hot).
+- microSD card, 16 GB or larger, good quality (A1/A2).
+- Optional: DS3231 real-time clock (see §6).
 
-## 2. Γράψιμο της κάρτας
+## 2. Writing the card
 
-1. Κατέβασε από το GitHub release το `mikethefreak-pi-v<έκδοση>.img.xz` και το `.sha256`.
-   Έλεγχος (προαιρετικός): `sha256sum -c mikethefreak-pi-v<έκδοση>.img.xz.sha256`.
-2. Raspberry Pi Imager → *Choose OS* → *Use custom* → το αρχείο `.img.xz` → η κάρτα → *Next*.
-3. Στην ερώτηση «Would you like to apply OS customisation settings?» απάντησε **No**.
-   Οι ρυθμίσεις του Imager δεν χρησιμοποιούνται· όλα γίνονται από το `mikethefreak.toml`.
+1. Download `mikethefreak-pi-v<version>.img.xz` and the `.sha256` from the GitHub release.
+   Check (optional): `sha256sum -c mikethefreak-pi-v<version>.img.xz.sha256`.
+2. Raspberry Pi Imager → *Choose OS* → *Use custom* → the `.img.xz` file → the card → *Next*.
+3. At the question "Would you like to apply OS customisation settings?" answer **No**.
+   The Imager settings are not used; everything is done from `mikethefreak.toml`.
 
-## 3. Το αρχείο `mikethefreak.toml`
+## 3. The `mikethefreak.toml` file
 
-Βγάλε και ξαναβάλε την κάρτα στον υπολογιστή. Εμφανίζεται ο δίσκος `bootfs`.
+Take the card out and put it back into the computer. The `bootfs` drive appears.
 
-**Ο εύκολος τρόπος:** `make card BOOT=/media/$USER/bootfs` στον server, με τις τιμές από το `deploy.toml`
-([QUICKSTART βήμα 3](QUICKSTART.md#βήματα)). Τα ελέγχει, φτιάχνει το token και γράφει το αρχείο μόνο του.
+**The easy way:** `make card BOOT=/media/$USER/bootfs` on the server, with the values from `deploy.toml`
+([QUICKSTART step 3](QUICKSTART.md#steps)). It checks them, creates the token and writes the file by itself.
 
-**Με το χέρι:** άνοιξε το `mikethefreak.toml` με έναν απλό επεξεργαστή κειμένου (όχι Word):
+**By hand:** open `mikethefreak.toml` with a plain text editor (not Word):
 
-| Πεδίο | Τι βάζεις |
+| Field | What you put |
 |---|---|
-| `hostname` | όνομα στο tailnet, π.χ. `mikethefreak-pi` |
+| `hostname` | name on the tailnet, e.g. `mikethefreak-pi` |
 | `timezone` | `Europe/Athens` |
-| `[[wifi]]` | ένα μπλοκ για κάθε δίκτυο: `ssid`, `psk` (κωδικός, 8–63 χαρακτήρες, ή `""` για ανοιχτό δίκτυο), `priority` (μεγαλύτερο = προτιμάται) |
-| `[tailscale] authkey` | το κλειδί `tskey-auth-…` (pre-approved, όχι reusable, tag `tag:car`) φτιάξ' το **λίγο πριν την πρώτη εκκίνηση**: λήγει (το πολύ σε 90 μέρες). Χρειάζεται μόνο μία φορά· μετά το Pi μένει στο tailnet χωρίς λήξη |
-| `[server] host` | το όνομα του server στο tailnet (MagicDNS), π.χ. `mike-server` |
-| `[server] token` | το token από το `server/scripts/create-device.sh` |
-| `[obd] name_hints`, `pin` | αφήσε τα όπως είναι για το Vgate iCar2 (PIN `1234`) |
-| `[obd] mode` | αφήσε το σχόλιο· `"synthetic"` μόνο για δοκιμή στο γραφείο (δες TESTING, H1) |
-| `[ssh] authorized_key` | προαιρετικό: δημόσιο κλειδί SSH, αν θέλεις και κανονικό SSH εκτός από Tailscale SSH |
+| `[[wifi]]` | one block per network: `ssid`, `psk` (password, 8–63 characters, or `""` for an open network), `priority` (higher = preferred) |
+| `[tailscale] authkey` | the `tskey-auth-…` key (pre-approved, not reusable, tag `tag:car`); create it **shortly before the first boot**: it expires (90 days at most). It is needed only once; after that the Pi stays on the tailnet with no expiry |
+| `[server] host` | the server's name on the tailnet (MagicDNS), e.g. `mike-server` |
+| `[server] token` | the token from `server/scripts/create-device.sh` |
+| `[obd] name_hints`, `pin` | leave them as they are for the Vgate iCar2 (PIN `1234`) |
+| `[obd] mode` | leave it commented out; `"synthetic"` only for a test at the desk (see TESTING, H1) |
+| `[ssh] authorized_key` | optional: a public SSH key, if you also want normal SSH besides Tailscale SSH |
 
-Αποθήκευσε, κάνε ασφαλή αφαίρεση και βάλε την κάρτα στο Pi.
+Save, safely eject and put the card in the Pi.
 
-## 4. Η πρώτη εκκίνηση
+## 4. The first boot
 
-Με την πρώτη εκκίνηση το Pi:
-1. φτιάχνει το διαμέρισμα δεδομένων (`/data`) στον υπόλοιπο χώρο της κάρτας·
-2. ρυθμίζει τα Wi-Fi και συνδέεται στο Tailscale με το authkey·
-3. γράφει τις ρυθμίσεις του `mtf-node`·
-4. αντικαθιστά τα μυστικά (κωδικούς Wi-Fi, authkey, token) στο `mikethefreak.toml` με `"applied"`·
-5. κάνει το σύστημα **μόνο για ανάγνωση** και επανεκκινεί (μία φορά, ή δύο αν άλλαξε hostname/ζώνη ώρας).
+On the first boot the Pi:
+1. creates the data partition (`/data`) in the rest of the card's space;
+2. sets up the Wi-Fi networks and joins Tailscale with the authkey;
+3. writes the `mtf-node` settings;
+4. replaces the secrets (Wi-Fi passwords, authkey, token) in `mikethefreak.toml` with `"applied"`;
+5. makes the system **read-only** and reboots (once, or twice if the hostname/timezone changed).
 
-Αυτό παίρνει 1–3 λεπτά. Το αρχείο καταγραφής είναι στο `bootfs`: **`mikethefreak-firstboot.log`**
-(χωρίς μυστικά). Αν κάτι απέτυχε, γράφει ποιο βήμα και γιατί· τα μυστικά δεν σβήνονται μέχρι να
-πετύχουν, οπότε αρκεί να διορθώσεις το toml και να ξαναβάλεις την κάρτα.
+This takes 1–3 minutes. The log file is on `bootfs`: **`mikethefreak-firstboot.log`**
+(no secrets). If something failed, it says which step and why; the secrets are not deleted until they
+succeed, so you only need to fix the toml and put the card back.
 
-> Σε αργό hotspot το πρώτο `tailscale up` μπορεί να αργήσει και να αποτύχει μία φορά. Είναι φυσιολογικό:
-> το κλειδί κρατιέται και η επόμενη εκκίνηση το ξαναδοκιμάζει.
+> On a slow hotspot the first `tailscale up` may take long and fail once. That is normal:
+> the key is kept and the next boot tries again.
 
-## 5. Αλλαγές αργότερα
+## 5. Changes later
 
-- **Νέο Wi-Fi ή νέος κωδικός:** βάλε την κάρτα στον υπολογιστή, πρόσθεσε ή άλλαξε ένα `[[wifi]]` στο
-  `mikethefreak.toml` (τα υπόλοιπα `"applied"` μένουν ως έχουν), ξαναβάλε την κάρτα. Εφαρμόζεται στην εκκίνηση.
-- **Νέο token:** στον server `server/scripts/rotate-token.sh mikethefreak-pi`, και το νέο token στο `[server] token`.
-  Ή, για ολόκληρη νέα κάρτα: νέο authkey στο `deploy.toml` και `make card BOOT=…` (ρωτάει πριν αλλάξει το token).
-- **Σύστημα μόνο για ανάγνωση:** το root είναι προστατευμένο ώστε το κόψιμο ρεύματος να μη χαλάει την κάρτα·
-  τα δεδομένα, το Tailscale και τα Wi-Fi ζουν στο `/data`, που μένει κανονικός δίσκος. Για συντήρηση:
-  `sudo mtf-maint rw --reboot` (εγγράψιμο μετά την επανεκκίνηση), και μετά `sudo mtf-maint ro --reboot`.
-  Το `make deploy-node HOST=mikethefreak-pi` (νέα έκδοση κώδικα από τον server) το κάνει μόνο του.
-- **Νέο image:** για μεγάλες αναβαθμίσεις γράφεις ξανά την κάρτα (§2–3). Τα δεδομένα που δεν έχουν
-  ανέβει ακόμα χάνονται, οπότε άφησε πρώτα το Pi να συγχρονίσει (`mtf-node status`: `Buffer : 0 rows waiting`).
+- **New Wi-Fi or new password:** put the card in the computer, add or change a `[[wifi]]` in
+  `mikethefreak.toml` (the other `"applied"` values stay as they are), put the card back. It is applied at boot.
+- **New token:** on the server `server/scripts/rotate-token.sh mikethefreak-pi`, and the new token goes in `[server] token`.
+  Or, for a whole new card: a new authkey in `deploy.toml` and `make card BOOT=…` (it asks before changing the token).
+- **Read-only system:** the root is protected so that a power cut does not damage the card;
+  the data, Tailscale and the Wi-Fi networks live in `/data`, which stays a normal disk. For maintenance:
+  `sudo mtf-maint rw --reboot` (writable after the reboot), and then `sudo mtf-maint ro --reboot`.
+  `make deploy-node HOST=mikethefreak-pi` (new code version from the server) does this by itself.
+- **New image:** for big upgrades you write the card again (§2–3). Data not yet
+  uploaded is lost, so first let the Pi sync (`mtf-node status`: `Buffer : 0 rows waiting`).
 
-## 6. Ρολόι DS3231 (προαιρετικό)
+## 6. DS3231 clock (optional)
 
-Χωρίς ρολόι, το Pi δεν ξέρει την ώρα μέχρι να βρει δίκτυο. Τα δείγματα κρατιούνται κανονικά και
-διορθώνονται αυτόματα όταν συγχρονιστεί το ρολόι, οπότε **δεν είναι απαραίτητο**. Αν θέλεις σωστή ώρα από
-την πρώτη στιγμή:
-1. Σύνδεσε το DS3231 στα pins 1 (3.3V), 3 (SDA), 5 (SCL), 9 (GND).
-2. Βάλε το Pi σε συντήρηση (`sudo mtf-maint rw --reboot`) και στο `/boot/firmware/config.txt`, στο μπλοκ
-   `# mikethefreak`, βγάλε το `#` από τις γραμμές `dtparam=i2c_arm=on` και `dtoverlay=i2c-rtc,ds3231`.
-3. `sudo mtf-maint ro --reboot`. Έλεγχος: `sudo hwclock -r` δείχνει την ώρα.
+Without a clock, the Pi does not know the time until it finds a network. Samples are kept as normal and
+corrected automatically once the clock syncs, so it is **not required**. If you want the correct time from
+the first moment:
+1. Connect the DS3231 to pins 1 (3.3V), 3 (SDA), 5 (SCL), 9 (GND).
+2. Put the Pi in maintenance (`sudo mtf-maint rw --reboot`) and in `/boot/firmware/config.txt`, in the
+   `# mikethefreak` block, remove the `#` from the lines `dtparam=i2c_arm=on` and `dtoverlay=i2c-rtc,ds3231`.
+3. `sudo mtf-maint ro --reboot`. Check: `sudo hwclock -r` shows the time.
 
-## 7. Έλεγχος
+## 7. Check
 
 ```sh
 tailscale ssh mtf@mikethefreak-pi mtf-node status
 ```
-Από τον server, το `make doctor` δείχνει πότε έστειλε δεδομένα τελευταία φορά το Pi και με ποια έκδοση.
-Χωρίς SSH: στην εφαρμογή, **Υγεία → Σύστημα** δείχνει την τελευταία κατάσταση που έστειλε το Pi (το ίδιο με
-το `mtf-node status`, μέσα σε ένα λεπτό).
-Παράδειγμα σωστής εξόδου στο [TESTING.md](TESTING.md#h1-το-pi-στο-γραφείο-χωρίς-αυτοκίνητο). Για προβλήματα δες το [TROUBLESHOOTING](TROUBLESHOOTING.md), και:
-`journalctl -u mtf-node -e`, `journalctl -u mtf-firstboot`, και `mtf-node status --json`.
+From the server, `make doctor` shows when the Pi last sent data and with which version.
+Without SSH: in the app, **Υγεία → Σύστημα** (Health → System) shows the last status the Pi sent (the same as
+`mtf-node status`, within a minute).
+Example of correct output in [TESTING.md](TESTING.md#h1-the-pi-at-the-desk-no-car). For problems see [TROUBLESHOOTING](TROUBLESHOOTING.md), and:
+`journalctl -u mtf-node -e`, `journalctl -u mtf-firstboot`, and `mtf-node status --json`.

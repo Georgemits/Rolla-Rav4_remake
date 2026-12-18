@@ -302,7 +302,7 @@ def test_make_card_creates_a_device_whose_token_the_api_accepts(stack, tmp_path)
     key = "tskey-" + "auth-kE2ECARD-1234567890abcdef"  # split: no key-shaped literal in the source
     deploy = (deploy.replace('tailscale_authkey = ""', f'tailscale_authkey = "{key}"')
               .replace('hostname = "mikethefreak-pi"', 'hostname = "card-pi"')
-              .replace("ο-κωδικός-του-hotspot", "hotspot-pass-1").replace("ο-κωδικός-του-σπιτιού", "home-pass-22"))
+              .replace("hotspot-password", "hotspot-pass-1").replace("home-password", "home-pass-22"))
     Path(stack.env["MTF_DEPLOY_FILE"]).write_text(deploy)
     out = tmp_path / "mikethefreak.toml"
     p = stack.sh("make", "--no-print-directory", "card", f"OUT={out}")

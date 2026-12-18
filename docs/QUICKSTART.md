@@ -1,106 +1,106 @@
-# Γρήγορο στήσιμο
+# Quick setup
 
-Μία σελίδα, με τη σειρά. Για λεπτομέρειες: [INSTALL_PI](INSTALL_PI.md), [INSTALL_CAR](INSTALL_CAR.md), [TESTING](TESTING.md).
-Αν κάτι κολλήσει: [TROUBLESHOOTING](TROUBLESHOOTING.md).
+One page, in order. For details: [INSTALL_PI](INSTALL_PI.md), [INSTALL_CAR](INSTALL_CAR.md), [TESTING](TESTING.md).
+If something gets stuck: [TROUBLESHOOTING](TROUBLESHOOTING.md).
 
-## Τι χρειάζεσαι
+## What you need
 
-| | Τι | Σημειώσεις |
+| | What | Notes |
 |---|---|---|
-| ✅ | **Raspberry Pi 5 ή 4** | οποιαδήποτε μνήμη· βρίσκει μόνο του ποιο μοντέλο είναι |
-| ✅ | **Θήκη με ψύξη** | ανεμιστηράκι ή θήκη-ψήκτρα: το καλοκαίρι το αυτοκίνητο ξεπερνά τους 60 °C |
-| ✅ | **Κάρτα microSD 16 GB+** | καλής ποιότητας (A1/A2) |
-| ✅ | **Vgate iCar2 Bluetooth** | ELM327, Bluetooth Classic (όχι η έκδοση BLE/Wi-Fi), PIN `1234` |
-| ✅ | **Φορτιστής USB-C αναπτήρα** | τουλάχιστον 3 A / 15 W, ιδανικά με PD, και καλό καλώδιο |
-| ✅ | **Server στο σπίτι** | Linux με Docker, Docker Compose και Tailscale |
-| ✅ | **Λογαριασμός Tailscale** | ο δωρεάν αρκεί· στο tailnet μπαίνουν ο server, το Pi και το κινητό |
-| ➕ | Ρολόι DS3231 | προαιρετικό: σωστή ώρα από την πρώτη στιγμή ([INSTALL_PI §6](INSTALL_PI.md#6-ρολόι-ds3231-προαιρετικό)) |
-| ➕ | Μπαταρία RTC για Pi 5 | προαιρετικό, στο J5· το ίδιο όφελος με το DS3231 |
+| ✅ | **Raspberry Pi 5 or 4** | any memory size; it detects the model by itself |
+| ✅ | **Case with cooling** | small fan or heatsink case: in summer the car goes above 60 °C |
+| ✅ | **microSD card 16 GB+** | good quality (A1/A2) |
+| ✅ | **Vgate iCar2 Bluetooth** | ELM327, Bluetooth Classic (not the BLE/Wi-Fi version), PIN `1234` |
+| ✅ | **USB-C cigarette-lighter charger** | at least 3 A / 15 W, ideally with PD, and a good cable |
+| ✅ | **Server at home** | Linux with Docker, Docker Compose and Tailscale |
+| ✅ | **Tailscale account** | the free one is enough; the server, the Pi and the phone join the tailnet |
+| ➕ | DS3231 clock | optional: correct time from the first moment ([INSTALL_PI §6](INSTALL_PI.md#6-ds3231-clock-optional)) |
+| ➕ | RTC battery for Pi 5 | optional, on J5; same benefit as the DS3231 |
 
-## Βήματα
+## Steps
 
-Όλες οι ρυθμίσεις γράφονται σε **ένα** αρχείο, το `deploy.toml`. Από αυτό το `make init` φτιάχνει τις
-ρυθμίσεις του server και το `make card` το αρχείο της κάρτας του Pi.
+All settings are written in **one** file, `deploy.toml`. From it, `make init` creates the
+server settings and `make card` creates the file for the Pi's card.
 
-**Η σειρά μετράει: πρώτα ο server, μετά η κάρτα.** Το image του Pi είναι ίδιο για όλους· το όνομα του
-server, η θύρα και το token του Pi μπαίνουν στην κάρτα από το `make card`, και υπάρχουν μόνο αφού στηθεί ο server.
+**The order matters: first the server, then the card.** The Pi image is the same for everyone; the server's
+name, the port and the Pi's token are put on the card by `make card`, and they exist only after the server is set up.
 
-| Ποιος | Πώς μπαίνει | Θύρα (προεπιλογή) | Token |
+| Who | How it gets in | Port (default) | Token |
 |---|---|---|---|
-| Το κινητό | με την εφαρμογή Tailscale | 8080 εφαρμογή, 8082 ειδοποιήσεις | **όχι**: η εφαρμογή δεν έχει login, τη φτάνουν μόνο συσκευές του tailnet |
-| Το Pi | με το auth key της κάρτας (`tag:car`) | μόνο 8081 | ναι, της συσκευής (το γράφει το `make card`) |
+| The phone | with the Tailscale app | 8080 app, 8082 notifications | **no**: the app has no login, only tailnet devices can reach it |
+| The Pi | with the card's auth key (`tag:car`) | 8081 only | yes, the device's own (written by `make card`) |
 
 1. **Server**
    ```sh
    git clone https://github.com/YiannisRavasopoulos/Rolla.git mikethefreak-telemetry && cd mikethefreak-telemetry
    cp deploy.example.toml deploy.toml && chmod 600 deploy.toml
    ```
-   Άνοιξε το `deploy.toml` και συμπλήρωσε: `[server] name` (το όνομα του server στο tailnet) και τα δίκτυα
-   Wi-Fi στο `[[car.wifi]]` (hotspot του κινητού και σπίτι). Τα υπόλοιπα έχουν λογικές προεπιλογές.
-   Αν θέλεις άλλες θύρες από 8080/8081/8082 (`ui_port`, `ingest_port`, `ntfy_port`), άλλαξέ τες **τώρα**:
-   η θύρα του Pi γράφεται στην κάρτα, και αν αλλάξει αργότερα θέλει διόρθωση στην κάρτα (δες πιο κάτω).
-   Το `tailscale_authkey` το αφήνεις κενό για τώρα (βήμα 2).
+   Open `deploy.toml` and fill in: `[server] name` (the server's name on the tailnet) and the Wi-Fi
+   networks in `[[car.wifi]]` (phone hotspot and home). The rest have sensible defaults.
+   If you want ports other than 8080/8081/8082 (`ui_port`, `ingest_port`, `ntfy_port`), change them **now**:
+   the Pi's port is written to the card, and if it changes later the card needs fixing (see below).
+   Leave `tailscale_authkey` empty for now (step 2).
    ```sh
-   make init        # βρίσκει την IP του Tailscale, γράφει server/.env από το deploy.toml, φτιάχνει κωδικούς
-   make up          # χτίζει και ξεκινάει τα containers, περιμένει μέχρι να είναι υγιή
+   make init        # finds the Tailscale IP, writes server/.env from deploy.toml, creates passwords
+   make up          # builds and starts the containers, waits until they are healthy
    ```
-   Το `make init` ρωτάει πριν εγκαταστήσει δύο μικρά πράγματα στο systemd: το drop-in που κάνει το Docker να
-   ξεκινάει μετά το Tailscale, και τον έλεγχο κάθε 5 λεπτά που δείχνει η εφαρμογή στο Υγεία → Σύστημα.
-   Απάντησε «ναι» και στα δύο. Οι θύρες ανοίγουν μόνο στη διεύθυνση Tailscale του server, ποτέ στο LAN ή στο internet.
+   `make init` asks before installing two small things in systemd: the drop-in that makes Docker
+   start after Tailscale, and the check every 5 minutes that the app shows under **Υγεία → Σύστημα** (Health → System).
+   Answer "yes" to both. The ports open only on the server's Tailscale address, never on the LAN or the internet.
 
 2. **Tailscale (admin console)**
-   - *Access controls:* βάλε το περιεχόμενο του `server/tailscale/acl.example.hujson`. Αν υπάρχει ο
-     προεπιλεγμένος κανόνας «όλοι προς όλους», στένεψέ τον, αλλιώς το ACL δεν προστατεύει τίποτα.
-     Το Pi παίρνει το tag `tag:car` και φτάνει μόνο στη θύρα 8081 του server.
-   - *Settings → Keys → Generate auth key:* **Pre-approved**, **όχι** Reusable, με tag `tag:car`.
-     Βάλ' το στο `deploy.toml` (`tailscale_authkey`). Λήγει, οπότε φτιάξ' το λίγο πριν το βήμα 3.
+   - *Access controls:* paste the contents of `server/tailscale/acl.example.hujson`. If the default
+     "everyone to everyone" rule is there, narrow it, otherwise the ACL protects nothing.
+     The Pi gets the tag `tag:car` and can reach only port 8081 on the server.
+   - *Settings → Keys → Generate auth key:* **Pre-approved**, **not** Reusable, with tag `tag:car`.
+     Put it in `deploy.toml` (`tailscale_authkey`). It expires, so create it shortly before step 3.
 
-3. **Κάρτα του Pi**
-   - Κατέβασε το `mikethefreak-pi-v<έκδοση>.img.xz` από το GitHub release και γράψ' το στην κάρτα με το
-     Raspberry Pi Imager (*Use custom*). Όταν ρωτήσει για ρυθμίσεις του λειτουργικού (OS customisation),
-     πάτα **Όχι**.
-   - Βγάλε και ξαναβάλε την κάρτα στον υπολογιστή. Εμφανίζεται ο δίσκος `bootfs`:
+3. **The Pi's card**
+   - Download `mikethefreak-pi-v<version>.img.xz` from the GitHub release and write it to the card with
+     Raspberry Pi Imager (*Use custom*). When it asks about OS customisation settings,
+     press **No**.
+   - Take the card out and put it back into the computer. The `bootfs` drive appears:
      ```sh
      make card BOOT=/media/$USER/bootfs
      ```
-     Ελέγχει όλες τις τιμές όπως θα τις ελέγξει το Pi, δημιουργεί τη συσκευή στον server (token) και γράφει
-     το `mikethefreak.toml` στην κάρτα. Μετά σβήνει το authkey από το `deploy.toml`: χρησιμοποιείται μία φορά.
-   - Αν η κάρτα μπαίνει σε άλλον υπολογιστή από τον server: `make card OUT=mikethefreak.toml` στον server,
-     και αντέγραψε το αρχείο στο `bootfs`. Με το χέρι, χωρίς `make card`: [INSTALL_PI §3](INSTALL_PI.md#3-το-αρχείο-mikethefreaktoml).
-   - Ασφαλής αφαίρεση, και η κάρτα μπαίνει στο Pi. Στην πρώτη εκκίνηση τα κλειδιά γίνονται `"applied"`.
+     It checks every value the way the Pi will check it, creates the device on the server (token) and writes
+     `mikethefreak.toml` to the card. Then it deletes the authkey from `deploy.toml`: it is used once.
+   - If the card goes into a different computer than the server: `make card OUT=mikethefreak.toml` on the server,
+     and copy the file to `bootfs`. By hand, without `make card`: [INSTALL_PI §3](INSTALL_PI.md#3-the-mikethefreaktoml-file).
+   - Safely eject, and the card goes into the Pi. On the first boot the keys become `"applied"`.
 
-4. **Αυτοκίνητο**
-   - Ακολούθησε το [INSTALL_CAR](INSTALL_CAR.md). Βάλε τον αντάπτορα στην πρίζα OBD και γύρνα το κλειδί στο ON.
-   - Περίμενε περίπου 1 λεπτό για την πρώτη εκκίνηση και τη σύζευξη Bluetooth. Μετά, από
-     laptop με Tailscale (από το iPhone: [INSTALL_CAR §6](INSTALL_CAR.md#6-πρώτη-διαδρομή)):
+4. **Car**
+   - Follow [INSTALL_CAR](INSTALL_CAR.md). Plug the adapter into the OBD port and turn the key to ON.
+   - Wait about 1 minute for the first boot and the Bluetooth pairing. Then, from
+     a laptop with Tailscale (from the iPhone: [INSTALL_CAR §6](INSTALL_CAR.md#6-first-drive)):
      ```sh
      tailscale ssh mtf@mikethefreak-pi mtf-node status
      ```
-     Θέλεις `OBD : connected` και `State : OK` (μέχρι να συγχρονιστεί το ρολόι μπορεί να γράφει
-     `ATTENTION` με «clock not synced»: είναι φυσιολογικό).
-   - Στον server, `make doctor` ελέγχει τα πάντα με ✅/❌: Tailscale, containers, θύρες, πότε έστειλε τελευταία
-     φορά το Pi, δίσκο, backup. Για κάθε ❌ γράφει τι να κάνεις.
+     You want `OBD : connected` and `State : OK` (until the clock syncs it may show
+     `ATTENTION` with "clock not synced": that is normal).
+   - On the server, `make doctor` checks everything with ✅/❌: Tailscale, containers, ports, when the Pi last
+     sent data, disk, backup. For each ❌ it tells you what to do.
 
-5. **Κινητό**
-   - Εγκατάστησε την εφαρμογή **Tailscale** και συνδέσου στο ίδιο tailnet με τον server.
-   - Με το Tailscale ανοιχτό, άνοιξε στο Safari `http://<server>:8080` (`<server>` = το `[server] name`,
-     ή η IP `100.x.y.z` του server στο Tailscale). Δεν ζητάει κωδικό.
-   - Στο **Υγεία → Σύστημα** βλέπεις server και Pi με ✅/❌, χωρίς SSH.
-   - Κοινοποίηση → «Προσθήκη στην οθόνη Αφετηρίας». Η εφαρμογή ανοίγει πλέον σαν κανονική εφαρμογή.
-   - Προαιρετικά: ειδοποιήσεις με την εφαρμογή ntfy, συνδρομή στο `http://<server>:8082/corolla`.
-   - Αν δεις «Δεν βρίσκω τον server. Είναι ανοιχτό το Tailscale;», άνοιξε το Tailscale και ξαναδοκίμασε.
-   - Για να δεις την εφαρμογή χωρίς αυτοκίνητο: `http://<server>:8080/?demo=1`.
+5. **Phone**
+   - Install the **Tailscale** app and join the same tailnet as the server.
+   - With Tailscale on, open `http://<server>:8080` in Safari (`<server>` = the `[server] name`,
+     or the server's Tailscale IP `100.x.y.z`). It does not ask for a password.
+   - Under **Υγεία → Σύστημα** you see the server and the Pi with ✅/❌, no SSH needed.
+   - Share → "Add to Home Screen". The app now opens like a normal app.
+   - Optional: notifications with the ntfy app, subscribe to `http://<server>:8082/corolla`.
+   - If you see "Δεν βρίσκω τον server. Είναι ανοιχτό το Tailscale;" (Can't find the server. Is Tailscale on?), open Tailscale and try again.
+   - To see the app without a car: `http://<server>:8080/?demo=1`.
 
-## Αν αλλάξεις κάτι στον server αργότερα
+## If you change something on the server later
 
-Το Pi δεν παίρνει μόνο του αλλαγές από τον server. Δεν χρειάζεται νέο image: διορθώνεις το
-`mikethefreak.toml` στην κάρτα (στον υπολογιστή) και το Pi το εφαρμόζει στην επόμενη εκκίνηση.
-Μέχρι τότε δεν χάνεται τίποτα: τα δεδομένα μένουν στο Pi και ανεβαίνουν μόλις διορθωθεί.
+The Pi does not pick up changes from the server by itself. No new image is needed: you fix
+`mikethefreak.toml` on the card (on the computer) and the Pi applies it on the next boot.
+Nothing is lost in the meantime: the data stays on the Pi and uploads as soon as it is fixed.
 
-| Αλλαγή | Τι κάνεις |
+| Change | What you do |
 |---|---|
-| θύρα του Pi (`ingest_port`) ή όνομα του server | ίδια αλλαγή στο `[server] ingest_port` / `host` της κάρτας, και στο ACL του Tailscale (`tag:car` → νέα θύρα) |
-| νέο token, ή server στημένος από την αρχή | `make card BOOT=…` ξανά (ρωτάει και γράφει νέο token) |
-| θύρα της εφαρμογής (`ui_port`) | τίποτα στο Pi· στο κινητό η νέα διεύθυνση, και ξανά «Προσθήκη στην οθόνη Αφετηρίας» |
+| the Pi's port (`ingest_port`) or the server's name | same change in the card's `[server] ingest_port` / `host`, and in the Tailscale ACL (`tag:car` → new port) |
+| new token, or server set up from scratch | `make card BOOT=…` again (it asks, then writes a new token) |
+| the app's port (`ui_port`) | nothing on the Pi; on the phone the new address, and "Add to Home Screen" again |
 
-> ⚠️ Μη χρησιμοποιείς την εφαρμογή ενώ οδηγείς. Τα δεδομένα γράφονται έτσι κι αλλιώς· κοίτα τα όταν σταματήσεις.
+> ⚠️ Don't use the app while driving. The data is recorded anyway; look at it when you stop.

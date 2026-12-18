@@ -1,38 +1,38 @@
-# mikethefreak — ρυθμίσεις πρώτης εκκίνησης του Pi.
-# Μετά το γράψιμο της κάρτας, άνοιξε το διαμέρισμα "bootfs" στον υπολογιστή, άνοιξε αυτό το
-# αρχείο (mikethefreak.toml) με έναν απλό επεξεργαστή κειμένου, συμπλήρωσε τις τιμές, αποθήκευσε
-# και βάλε την κάρτα στο Pi. Μην χρησιμοποιήσεις το "OS customisation" του Raspberry Pi Imager.
-# Στην πρώτη εκκίνηση το Pi τις εφαρμόζει και αντικαθιστά τους κωδικούς με "applied".
-# Αλλαγές αργότερα (π.χ. νέο Wi-Fi): ξαναγράψε την τιμή εδώ και επανεκκίνησε το Pi.
-# Σημείωση: μία ρύθμιση ανά γραμμή (όχι ";").
+# mikethefreak: the Pi's first-boot settings.
+# After writing the card, open the "bootfs" partition on your computer, open this file
+# (mikethefreak.toml) in a plain text editor, fill in the values, save,
+# and put the card in the Pi. Do not use the Raspberry Pi Imager's "OS customisation".
+# On first boot the Pi applies them and replaces the passwords with "applied".
+# Changes later (e.g. a new Wi-Fi): write the value here again and restart the Pi.
+# Note: one setting per line (no ";").
 
 hostname = "mikethefreak-pi"
 timezone = "Europe/Athens"
 
-# Δίκτυα Wi-Fi. Μεγαλύτερο priority = προτιμάται όταν είναι διαθέσιμα και τα δύο.
+# Wi-Fi networks. Higher priority = preferred when both are in range.
 [[wifi]]
-ssid = "iPhone του Mike"
-psk = "ο-κωδικός-του-hotspot"
+ssid = "Mike's iPhone"
+psk = "hotspot-password"
 priority = 10
 
 [[wifi]]
 ssid = "home"
-psk = "ο-κωδικός-του-σπιτιού"
+psk = "home-password"
 priority = 20
 
 [tailscale]
-authkey = "tskey-auth-..."        # pre-approved, με tag:car (Tailscale admin → Settings → Keys)
+authkey = "tskey-auth-..."        # pre-approved, with tag:car (Tailscale admin → Settings → Keys)
 
 [server]
-host = "mike-server"              # το MagicDNS όνομα του server
+host = "mike-server"              # the server's MagicDNS name
 ingest_port = 8081
-token = "..."                     # τυπώνεται από το server/scripts/create-device.sh
+token = "..."                     # printed by server/scripts/create-device.sh
 
 [obd]
 name_hints = ["OBDII", "V-LINK", "iCar2"]
 pin = "1234"
-# mode = "synthetic"              # δοκιμή στο γραφείο χωρίς αυτοκίνητο/adapter (H1)
-# mac = "00:1D:A5:68:98:8B"       # προαιρετικό: συγκεκριμένος adapter (αλλιώς αυτόματο pairing)
+# mode = "synthetic"              # test at the desk without a car/adapter (H1)
+# mac = "00:1D:A5:68:98:8B"       # optional: one specific adapter (otherwise automatic pairing)
 
 [ssh]
-authorized_key = ""               # προαιρετικό· το Tailscale SSH είναι ενεργό ούτως ή άλλως
+authorized_key = ""               # optional; Tailscale SSH is on either way
