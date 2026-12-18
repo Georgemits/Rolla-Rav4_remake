@@ -207,7 +207,7 @@
 					</span>
 				</div>
 			{:else}
-				<div class="empty">Καμία συσκευή. Δες το QUICKSTART (server/scripts/create-device.sh).</div>
+				<div class="empty">Καμία συσκευή. Στον server: make card (QUICKSTART, βήμα 3).</div>
 			{/each}
 			<div class="check">
 				<div style="flex:1">

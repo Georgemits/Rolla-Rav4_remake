@@ -13,6 +13,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 - QUICKSTART: the order (server first, then the card), who needs a token, and what to do on the Pi's card when
   something changes on the server later.
 
+### App
+- Ρυθμίσεις (Settings), with no device yet: points to `make card` (QUICKSTART, step 3) instead of `create-device.sh`.
+
 ## [0.5.0] - 2026-12-11
 
 ### App
