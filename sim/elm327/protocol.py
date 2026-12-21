@@ -138,11 +138,20 @@ def encode_mode03(codes: list[str]) -> list[bytes]:
 
 
 def decode_mode03(frames: list[bytes]) -> list[str]:
+    """``43`` frames → DTC strings, for K-line and CAN alike.
+
+    K-line (ISO 9141-2 / KWP2000) sends ``43`` + 3 DTCs (6 bytes, padded with 00 00) per frame.
+    CAN (ISO 15765-4) sends one message per ECU: ``43`` + a DTC count byte + 2 bytes per DTC,
+    so its body after ``43`` always has an odd length, while a K-line body is always 6 bytes.
+    """
     codes: list[str] = []
     for f in frames:
         if not f or f[0] != 0x43:
             continue
         body = f[1:]
+        if len(body) % 2:  # CAN: count byte first
+            count, body = body[0], body[1:]
+            body = body[: 2 * count]
         for i in range(0, len(body) - 1, 2):
             c = decode_dtc(body[i:i + 2])
             if c and c not in codes:
@@ -236,20 +245,45 @@ def check_errors(lines: list[str]) -> None:
                 raise exc(line)
 
 
+_CAN_LEN_LINE = re.compile(r"^[0-9A-F]{3}$")
+_CAN_SEQ_LINE = re.compile(r"^([0-9A-F]):\s*(.*)$")
+
+
+def _hex_bytes(line: str) -> bytes:
+    compact = line.replace(" ", "").upper()
+    if not _HEX_LINE.match(compact) or len(compact) % 2:
+        raise ValueError(f"garbled reply line {line!r}")
+    return bytes.fromhex(compact)
+
+
 def parse_frames(raw: str, *, headers: bool = False, echo: str | None = None) -> list[bytes]:
     """Reply text → list of payloads (header and checksum stripped when ``headers``).
 
+    CAN multi-frame replies (headers off) come as a 3-digit byte count followed by numbered
+    lines (``00E`` / ``0: 43 05 …`` / ``1: …``); they are joined back into one payload.
+
     Raises an ElmError subclass for adapter error text; ValueError for garbage
-    (non-hex characters, odd digit count, bad checksum).
+    (non-hex characters, odd digit count, bad checksum, a truncated multi-frame reply).
     """
     lines = clean_lines(raw, echo)
     check_errors(lines)
     frames = []
-    for line in lines:
+    i = 0
+    while i < len(lines):
+        line = lines[i]
         compact = line.replace(" ", "").upper()
-        if not _HEX_LINE.match(compact) or len(compact) % 2:
-            raise ValueError(f"garbled reply line {line!r}")
-        data = bytes.fromhex(compact)
+        if not headers and _CAN_LEN_LINE.match(compact):
+            total = int(compact, 16)
+            data = b""
+            i += 1
+            while i < len(lines) and (m := _CAN_SEQ_LINE.match(lines[i].strip().upper())):
+                data += _hex_bytes(m.group(2))
+                i += 1
+            if total == 0 or len(data) < total:
+                raise ValueError(f"truncated multi-frame reply {raw!r}")
+            frames.append(data[:total])
+            continue
+        data = _hex_bytes(line)
         if headers:
             if len(data) < 5:
                 raise ValueError(f"frame too short for header+checksum: {line!r}")
@@ -257,19 +291,26 @@ def parse_frames(raw: str, *, headers: bool = False, echo: str | None = None) ->
                 raise ValueError(f"bad checksum in {line!r}")
             data = data[3:-1]
         frames.append(data)
+        i += 1
     if not frames:
         raise NoData("empty reply")
     return frames
 
 
+def parse_responses(raw: str, mode: int, pid: int | None = None, *, headers: bool = False,
+                    echo: str | None = None) -> list[bytes]:
+    """Data bytes after ``4x PP`` of every matching frame: one per answering ECU on CAN."""
+    want = bytes([mode + 0x40]) + (bytes([pid]) if pid is not None else b"")
+    out = [f[len(want):] for f in parse_frames(raw, headers=headers, echo=echo) if f.startswith(want)]
+    if not out:
+        raise ValueError(f"no frame for mode {mode:02X} pid {pid} in {raw!r}")
+    return out
+
+
 def parse_response(raw: str, mode: int, pid: int | None = None, *, headers: bool = False,
                    echo: str | None = None) -> bytes:
     """Return the data bytes after the ``4x PP`` service/PID bytes of the first matching frame."""
-    want = bytes([mode + 0x40]) + (bytes([pid]) if pid is not None else b"")
-    for f in parse_frames(raw, headers=headers, echo=echo):
-        if f.startswith(want):
-            return f[len(want):]
-    raise ValueError(f"no frame for mode {mode:02X} pid {pid} in {raw!r}")
+    return parse_responses(raw, mode, pid, headers=headers, echo=echo)[0]
 
 
 _VOLT_RE = re.compile(r"(\d{1,2}(?:\.\d{1,2})?)\s*V", re.I)

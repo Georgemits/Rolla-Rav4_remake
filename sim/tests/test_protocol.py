@@ -142,3 +142,48 @@ def test_parse_voltage():
     assert P.parse_voltage("ATRV\r12.9V\r\r>") == 12.9
     with pytest.raises(ValueError):
         P.parse_voltage("OK\r\r>")
+
+
+# ------------------------------------------------------------------ CAN (ISO 15765-4), e.g. a 2006 RAV4
+# Byte layouts from SAE J1979 / ISO 15765-4 as an ELM327 prints them with headers off.
+
+
+def test_can_mode03_count_byte_is_not_a_dtc():
+    # 43, count 02, P0133, P0171
+    assert P.decode_mode03(P.parse_frames("43 02 01 33 01 71 \r\r>")) == ["P0133", "P0171"]
+    assert P.decode_mode03(P.parse_frames("430201330171\r\r>")) == ["P0133", "P0171"]
+    assert P.decode_mode03(P.parse_frames("43 00\r\r>")) == []
+    # the ELM drops CAN padding (it trusts the PCI length), so one DTC is 4 bytes
+    assert P.decode_mode03(P.parse_frames("43 01 04 20\r\r>")) == ["P0420"]
+
+
+def test_can_mode03_multi_frame_reassembled():
+    # 0x0E = 14 bytes: 43, count 06, 6 DTCs × 2; the last line's trailing 00s are padding
+    raw = "00E\r0: 43 06 01 33 01 71\r1: 03 00 04 20 01 01 05\r2: 05 00 00 00 00 00 00\r\r>"
+    frames = P.parse_frames(raw)
+    assert frames == [bytes.fromhex("4306013301710300042001010505")]
+    assert P.decode_mode03(frames) == ["P0133", "P0171", "P0300", "P0420", "P0101", "P0505"]
+
+
+def test_can_multi_frame_spaces_off():
+    raw = "00E\r0:430601330171\r1:03000420010105\r2:05000000000000\r\r>"
+    assert P.decode_mode03(P.parse_frames(raw))[-1] == "P0505"
+
+
+def test_can_truncated_multi_frame_is_value_error():
+    with pytest.raises(ValueError):
+        P.parse_frames("00E\r0: 43 06 01 33 01 71\r\r>")
+
+
+def test_kline_mode03_unchanged_by_can_rule():
+    # K-line body is always 6 bytes, even: no count byte is stripped
+    assert P.decode_mode03([bytes.fromhex("43013301710000")]) == ["P0133", "P0171"]
+
+
+def test_parse_responses_returns_every_ecu():
+    raw = "41 00 80 00 00 01\r41 00 BE 3F B8 13\r\r>"  # gearbox answers before the engine
+    datas = P.parse_responses(raw, 1, 0)
+    assert len(datas) == 2
+    union = set().union(*(P.decode_supported(0, d) for d in datas))
+    assert {0x04, 0x05, 0x0C, 0x0D} <= union
+    assert P.parse_response(raw, 1, 0) == datas[0]

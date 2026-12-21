@@ -92,7 +92,10 @@ class Elm327Client:
             if base != 0x00 and base not in supported:
                 break
             raw = await self.command(P.command(1, base), timeout=max(self.timeout, 8.0) if base == 0 else None)
-            supported |= P.decode_supported(base, P.parse_response(raw, 1, base))
+            # On CAN every ECU answers (engine, gearbox…): take the union, so a gearbox ECU
+            # that answers first cannot hide the engine's PIDs.
+            for data in P.parse_responses(raw, 1, base):
+                supported |= P.decode_supported(base, data)
         return supported
 
     async def close(self) -> None:
